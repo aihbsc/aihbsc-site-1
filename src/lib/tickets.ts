@@ -11,12 +11,12 @@ export type CheckoutPayload = {
   passport?: string
   companion_name?: string
   foreigner: boolean
-  billing: 'PIX' | 'CREDIT_CARD' | 'UNDEFINED'
+  billing: 'PIX'
 }
 
 export type CheckoutResult =
   | { mode: 'registered'; code: string; orderId: string; tier: TicketType }
-  | { mode: 'asaas'; invoiceUrl: string; orderId?: string }
+  | { mode: 'asaas'; invoiceUrl: string; orderId?: string; pix?: { payload: string; encodedImage?: string | null; expirationDate?: string | null } | null }
 
 /**
  * Cobrança real só com VITE_TICKETS_LIVE=true (Edge Function event-checkout
@@ -35,9 +35,9 @@ export async function startTicketCheckout(
   if (ticketsLive) {
     const { data, error } = await supabase.functions.invoke('event-checkout', { body: payload })
     if (error) throw error
-    const d = data as { invoiceUrl?: string; orderId?: string } | null
+    const d = data as { invoiceUrl?: string; orderId?: string; pix?: { payload: string; encodedImage?: string | null; expirationDate?: string | null } | null } | null
     if (!d?.invoiceUrl) throw new Error('Checkout sem link de pagamento. Tente novamente.')
-    return { mode: 'asaas', invoiceUrl: d.invoiceUrl, orderId: d.orderId }
+    return { mode: 'asaas', invoiceUrl: d.invoiceUrl, orderId: d.orderId, pix: d.pix ?? null }
   }
   const { data, error } = await supabase.rpc('create_event_order', {
     p_event_id: payload.event_id,
@@ -52,4 +52,11 @@ export async function startTicketCheckout(
   if (error) throw new Error(error.message)
   const d = data as { id: string; qr_code: string }
   return { mode: 'registered', code: d.qr_code, orderId: d.id, tier }
+}
+
+export async function fetchOrderStatus(orderId: string) {
+  if (!supabase) return null
+  const { data, error } = await supabase.rpc('get_event_order_status', { p_order: orderId })
+  if (error) return null
+  return data as { ok: boolean; status?: string; qr_code?: string | null; checked_at?: string | null }
 }
