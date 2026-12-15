@@ -34,7 +34,12 @@ export async function startTicketCheckout(
   if (!supabase) throw new Error('Banco de dados não configurado.')
   if (ticketsLive) {
     const { data, error } = await supabase.functions.invoke('event-checkout', { body: payload })
-    if (error) throw error
+    if (error) {
+      const ctx = (error as any).context
+      let msg = ''
+      try { msg = (await ctx?.json())?.error ?? '' } catch { /* ignore */ }
+      throw new Error(msg || 'Não foi possível gerar o Pix. Tente novamente.')
+    }
     const d = data as { invoiceUrl?: string; orderId?: string; pix?: { payload: string; encodedImage?: string | null; expirationDate?: string | null } | null } | null
     if (!d?.invoiceUrl) throw new Error('Checkout sem link de pagamento. Tente novamente.')
     return { mode: 'asaas', invoiceUrl: d.invoiceUrl, orderId: d.orderId, pix: d.pix ?? null }
