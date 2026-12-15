@@ -61,7 +61,9 @@ export async function startTicketCheckout(
 
 export async function fetchOrderStatus(orderId: string) {
   if (!supabase) return null
-  const { data, error } = await supabase.rpc('get_event_order_status', { p_order: orderId })
-  if (error) return null
-  return data as { ok: boolean; status?: string; qr_code?: string | null; checked_at?: string | null }
+  const { data, error } = await supabase.functions.invoke('event-payment-status', { body: { order_id: orderId } })
+  if (!error && data) return data as { ok: boolean; status?: string; qr_code?: string | null }
+  const rpc = await supabase.rpc('get_event_order_status', { p_order: orderId })
+  if (rpc.error) return null
+  return rpc.data as { ok: boolean; status?: string; qr_code?: string | null; checked_at?: string | null }
 }
