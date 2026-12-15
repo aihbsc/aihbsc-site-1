@@ -26,6 +26,7 @@ export default function Admin() {
   const [code, setCode] = useState('')
   const [result, setResult] = useState('')
   const [checkInfo, setCheckInfo] = useState<any>(null)
+  const [pendingQr, setPendingQr] = useState<string | null>(null)
   const [scanning, setScanning] = useState(false)
   const video = useRef<HTMLVideoElement>(null)
   const streamRef = useRef<MediaStream | null>(null)
@@ -54,10 +55,11 @@ export default function Admin() {
   useEffect(() => { if (profile && profile.role !== 'member') load() }, [profile])
   useEffect(() => () => streamRef.current?.getTracks().forEach((t) => t.stop()), [])
 
-  async function checkin(raw: string) {
+  async function checkin(raw: string, confirmed = false) {
     if (!supabase) return
     const qr = raw.trim().match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i)?.[0]
     if (!qr) { setResult('Código inválido. Cole o QR completo.'); return }
+    if (!confirmed) { setPendingQr(qr); return }
     const { data, error } = await supabase.rpc('checkin_event_order', { p_qr: qr })
     if (error) setResult(error.message)
     else {
@@ -211,6 +213,17 @@ export default function Admin() {
       </dl>
     </article>}
 
+    {pendingQr && <div className="fixed inset-0 z-50 flex items-center justify-center bg-navy-950/70 p-4">
+      <div className="w-full max-w-sm rounded-[2rem] bg-white p-7 text-center shadow-2xl">
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-3xl">✓</div>
+        <h2 className="mt-4 text-2xl font-black text-navy-950">Confirmar check-in?</h2>
+        <p className="mt-2 text-slate-600">QR lido com sucesso. Validar a entrada desta pessoa agora? O QR só funciona uma vez.</p>
+        <div className="mt-6 grid grid-cols-2 gap-3">
+          <button className="btn-dark !py-3" onClick={() => setPendingQr(null)}>Cancelar</button>
+          <button className="btn-primary !bg-emerald-600 !py-3" onClick={() => { const q = pendingQr; setPendingQr(null); checkin(q, true) }}>Validar entrada</button>
+        </div>
+      </div>
+    </div>}
     {tab === 'guests' && <>
       <div className="card mt-8"><h2 className="font-black">Validar entrada na porta (QR)</h2>
         <div className="mt-4 flex flex-col gap-3 sm:flex-row">
