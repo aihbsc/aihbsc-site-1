@@ -89,6 +89,7 @@ export default function EventSales() {
         <p className="eyebrow mt-8">{formatDateTime(event.starts_at)} · {event.venue}</p>
         <h1 className="mt-4 max-w-4xl text-4xl font-black leading-[1.05] tracking-tight sm:text-6xl">{event.title}</h1>
         <p className="mt-5 max-w-2xl text-lg leading-8 text-white/70">{event.description}</p>
+        <p className="mt-4 inline-flex rounded-full bg-white/15 px-4 py-2 text-sm font-bold text-white backdrop-blur">Presença do Consulado-Geral do Haiti em Florianópolis</p>
         <a href="#comprar" className="btn-primary btn-buy mt-8 !px-8 !py-4 !text-base"><Ticket size={19} /> Comprar ingresso</a>
       </div>
     </section>
@@ -116,6 +117,22 @@ export default function EventSales() {
             <span className={`mt-6 inline-flex rounded-full px-4 py-2 text-xs font-bold ${selected ? 'bg-brand-red text-white' : 'bg-slate-100 text-slate-600'}`}>{selected ? 'Selecionado' : 'Selecionar'}</span>
           </button>
         })}
+      </div>
+
+
+      <div className="mt-12">
+        <h2 className="text-center text-3xl font-black text-navy-950">Comida boa, do nosso jeito</h2>
+        <p className="mx-auto mt-2 max-w-xl text-center text-slate-600">Sabores do Haiti e do Brasil para celebrar em comunidade. VIP com comidas e bebidas exclusivas.</p>
+        <div className="mt-8 grid gap-5 md:grid-cols-2">
+          <figure className="group relative overflow-hidden rounded-[2rem] shadow-xl">
+            <img src="/comida-evento-1.jpg" alt="Mesa farta da festa" className="h-80 w-full object-cover transition duration-700 group-hover:scale-105" />
+            <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-navy-950/85 to-transparent p-6 pt-16 font-bold text-white">Mesa farta para todo mundo</figcaption>
+          </figure>
+          <figure className="group relative overflow-hidden rounded-[2rem] shadow-xl">
+            <img src="/comida-evento-2.jpg" alt="Buffet VIP com comidas e bebidas exclusivas" className="h-80 w-full object-cover transition duration-700 group-hover:scale-105" />
+            <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-navy-950/85 to-transparent p-6 pt-16 font-bold text-white">VIP · comidas e bebidas exclusivas</figcaption>
+          </figure>
+        </div>
       </div>
 
       <div className="mt-12 grid gap-10 lg:grid-cols-[1.15fr_0.85fr]">
