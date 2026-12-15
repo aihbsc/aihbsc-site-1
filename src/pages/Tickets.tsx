@@ -1,0 +1,174 @@
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { QRCodeSVG } from 'qrcode.react'
+import { BadgeCheck, CalendarDays, Check, CreditCard, Loader2, MapPin, QrCode, ShieldCheck, Ticket, TriangleAlert, Users } from 'lucide-react'
+import { PageHero } from '../components/ui'
+import { fetchPublishedEvents, formatBRL, formatDateTime, type EventWithTickets } from '../lib/events'
+import { site } from '../lib/site'
+import { startTicketCheckout, ticketsLive, type CheckoutResult } from '../lib/tickets'
+import { useAuth } from '../lib/auth'
+
+const onlyDigits = (v: string) => v.replace(/\D/g, '')
+const maskCpf = (v: string) => onlyDigits(v).slice(0, 11)
+  .replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2')
+
+export default function Tickets() {
+  const [params, setParams] = useSearchParams()
+  const { user, profile } = useAuth()
+  const [events, setEvents] = useState<EventWithTickets[]>([])
+  const [loadError, setLoadError] = useState('')
+  const [tierId, setTierId] = useState('')
+  const [form, setForm] = useState({ name: '', email: '', phone: '', cpf: '', passport: '', companion: '', foreigner: false, billing: 'UNDEFINED' as 'PIX' | 'CREDIT_CARD' | 'UNDEFINED' })
+  const [state, setState] = useState<'idle' | 'sending' | 'done' | 'error'>('idle')
+  const [result, setResult] = useState<CheckoutResult | null>(null)
+  const [errorMsg, setErrorMsg] = useState('')
+
+  useEffect(() => { fetchPublishedEvents().then(setEvents).catch((e) => setLoadError(e.message || 'Erro ao carregar eventos do banco.')) }, [])
+  useEffect(() => {
+    if (user) setForm((f) => ({ ...f, name: f.name || profile?.full_name || '', email: f.email || user.email || '' }))
+  }, [user, profile])
+
+  const event = useMemo(() => {
+    const wanted = params.get('evento')
+    return events.find((e) => e.slug === wanted || e.id === wanted) ?? events[0] ?? null
+  }, [events, params])
+  const tiers = useMemo(() => (event?.ticket_types ?? []).filter((t) => t.active), [event])
+  const tier = tiers.find((t) => t.id === tierId) ?? tiers[0] ?? null
+  const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value }))
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault()
+    if (!event || !tier) return
+    if (!form.foreigner && onlyDigits(form.cpf).length !== 11) {
+      setErrorMsg('Informe um CPF válido (11 dígitos) ou marque “Sou estrangeiro”.'); setState('error'); return
+    }
+    if (tier.admits > 1 && form.companion.trim().length < 2) {
+      setErrorMsg('Informe o nome da segunda pessoa (ingresso Casal).'); setState('error'); return
+    }
+    setState('sending'); setErrorMsg('')
+    try {
+      const res = await startTicketCheckout({
+        event_id: event.id, ticket_type_id: tier.id, name: form.name.trim(), email: form.email.trim(),
+        phone: form.phone.trim(), cpf: form.foreigner ? undefined : onlyDigits(form.cpf),
+        passport: form.foreigner ? form.passport.trim() : undefined,
+        companion_name: tier.admits > 1 ? form.companion.trim() : undefined,
+        foreigner: form.foreigner, billing: form.billing,
+      }, tier)
+      if (res.mode === 'asaas') { window.location.href = res.invoiceUrl; return }
+      setResult(res); setState('done')
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Não foi possível concluir. Tente novamente.'); setState('error')
+    }
+  }
+
+  if (!event) return (<>
+    <PageHero eyebrow="Ingressos" title={<>Garanta seu <span className="text-brand-red">ingresso</span></>} text="Eventos e preços carregados do banco de dados da AIHB/SC." />
+    <section className="container-x py-24 text-center text-slate-600">
+      {loadError ? <p className="font-bold text-brand-red-dark">{loadError}</p> : <p>Carregando eventos do banco…</p>}
+    </section></>)
+
+  return (<>
+    <PageHero eyebrow={`Ingressos · ${formatDateTime(event.starts_at)}`} title={<>Garanta seu <span className="text-brand-red">ingresso</span></>}
+      text={`${event.title}. ${event.description}`} />
+    <section className="py-20"><div className="container-x">
+      {!ticketsLive && <p className="mb-10 flex items-start gap-3 rounded-3xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm font-semibold text-amber-900">
+        <TriangleAlert size={19} className="mt-0.5 shrink-0" />
+        Cadastro aberto no banco: seu pedido fica salvo como pendente e nenhum pagamento é cobrado nesta etapa. A cobrança Pix/cartão via Asaas é ativada pela organização.
+      </p>}
+      {events.length > 1 && <label className="mb-8 block max-w-xl text-sm font-bold text-navy-950">Evento
+        <select className="input mt-2 font-normal" value={event.slug} onChange={(e) => { setParams({ evento: e.target.value }); setTierId('') }}>
+          {events.map((e) => <option key={e.id} value={e.slug}>{e.title} — {formatDateTime(e.starts_at)}</option>)}
+        </select></label>}
+      <div className="flex flex-wrap gap-x-8 gap-y-3 text-sm font-semibold text-navy-950">
+        <span className="inline-flex items-center gap-2"><CalendarDays size={17} className="text-brand-red" /> {formatDateTime(event.starts_at)}</span>
+        <span className="inline-flex items-center gap-2"><MapPin size={17} className="text-brand-red" /> {event.venue}</span>
+        <span className="inline-flex items-center gap-2"><ShieldCheck size={17} className="text-brand-red" /> Pagamento Pix ou cartão via Asaas</span>
+      </div>
+
+      <div className="mt-10 grid gap-6 md:grid-cols-3" role="radiogroup" aria-label="Escolha o ingresso">
+        {tiers.map((t) => {
+          const selected = tier?.id === t.id; const soldOut = t.sold >= t.capacity
+          return <button key={t.id} type="button" role="radio" aria-checked={selected} disabled={soldOut} onClick={() => setTierId(t.id)}
+            className={`relative rounded-[2rem] border-2 p-7 text-left transition hover:-translate-y-1 disabled:opacity-50 ${selected ? 'border-brand-red bg-navy-950 text-white shadow-2xl' : 'border-slate-200 bg-white text-navy-950'}`}>
+            {t.name.toLowerCase() === 'vip' && <span className="absolute -top-3 left-6 rounded-full bg-brand-red px-3 py-1 text-[11px] font-black uppercase tracking-widest text-white">Comidas e bebidas exclusivas</span>}
+            <span className="inline-flex items-center gap-2 text-sm font-black uppercase tracking-widest"><Ticket size={16} /> {t.name}</span>
+            <span className="mt-4 block text-4xl font-black">{formatBRL(t.price)}</span>
+            <span className={`mt-1 block text-xs ${selected ? 'text-white/60' : 'text-slate-400'}`}>{t.admits > 1 ? `para ${t.admits} pessoas` : 'individual'}{soldOut ? ' · esgotado' : ''}</span>
+            <ul className="mt-5 space-y-2 text-sm">{t.perks.map((p) => <li key={p} className="flex items-center gap-2"><Check size={15} className="text-brand-red" /> {p}</li>)}</ul>
+            <span className={`mt-6 inline-flex rounded-full px-4 py-2 text-xs font-bold ${selected ? 'bg-brand-red text-white' : 'bg-slate-100 text-slate-600'}`}>{selected ? 'Selecionado' : 'Selecionar'}</span>
+          </button>
+        })}
+      </div>
+
+      <div className="mt-12 grid gap-10 lg:grid-cols-[1.15fr_0.85fr]">
+        <div className="card !p-7 sm:!p-9">
+          {state === 'done' && result?.mode === 'registered' ? (
+            <div className="py-4 text-center">
+              <BadgeCheck className="mx-auto text-emerald-600" size={52} />
+              <h2 className="mt-5 text-2xl font-black text-navy-950">Cadastro salvo no banco</h2>
+              <p className="mx-auto mt-3 max-w-md text-slate-600">{result.tier.name} · {formatBRL(result.tier.price)} · {event.title}. Pedido <strong>pendente</strong>: nenhum pagamento foi cobrado nesta etapa. Guarde o QR e acompanhe em Minha conta.</p>
+              <div className="mx-auto mt-7 w-fit rounded-3xl border border-slate-200 bg-white p-5">
+                <QRCodeSVG value={result.code} size={176} />
+                <p className="mt-3 break-all font-mono text-xs font-bold text-navy-950">{result.code}</p>
+                <p className="text-[11px] font-bold uppercase tracking-widest text-amber-600">Pendente de pagamento</p>
+              </div>
+              <div className="mt-7 flex flex-wrap justify-center gap-3">
+                <Link className="btn-primary" to={user ? '/minha-conta' : '/entrar'}>{user ? 'Ver minhas compras' : 'Criar conta / entrar'}</Link>
+                <button className="btn-dark" onClick={() => { setState('idle'); setResult(null) }}>Novo cadastro</button>
+              </div>
+            </div>
+          ) : (
+            <form onSubmit={onSubmit} className="space-y-5">
+              <h2 className="flex items-center gap-2 text-2xl font-black text-navy-950"><CreditCard className="text-brand-red" /> Seus dados</h2>
+              {!user && <p className="rounded-2xl bg-slate-100 px-4 py-3 text-sm text-slate-600">Você pode se cadastrar agora e <Link className="font-bold text-brand-red" to="/entrar">criar conta</Link> com o mesmo e-mail para ver a compra no seu painel.</p>}
+              <div className="grid gap-5 sm:grid-cols-2">
+                <label className="block text-sm font-bold text-navy-950">Nome completo *<input required minLength={2} maxLength={120} className="input mt-2 font-normal" value={form.name} onChange={set('name')} placeholder="Seu nome" autoComplete="name" /></label>
+                <label className="block text-sm font-bold text-navy-950">E-mail *<input required type="email" maxLength={160} className="input mt-2 font-normal" value={form.email} onChange={set('email')} placeholder="voce@email.com" autoComplete="email" /></label>
+              </div>
+              {tier && tier.admits > 1 && <label className="block text-sm font-bold text-navy-950"><Users className="mr-1 inline" size={16} /> Nome da segunda pessoa (Casal) *
+                <input required minLength={2} maxLength={120} className="input mt-2 font-normal" value={form.companion} onChange={set('companion')} placeholder="Nome do acompanhante" /></label>}
+              <div className="grid gap-5 sm:grid-cols-2">
+                <label className="block text-sm font-bold text-navy-950">WhatsApp *<input required maxLength={30} className="input mt-2 font-normal" value={form.phone} onChange={set('phone')} placeholder="(48) 90000-0000" autoComplete="tel" /></label>
+                {form.foreigner
+                  ? <label className="block text-sm font-bold text-navy-950">Passaporte *<input required maxLength={30} className="input mt-2 font-normal" value={form.passport} onChange={set('passport')} placeholder="Nº do passaporte" /></label>
+                  : <label className="block text-sm font-bold text-navy-950">CPF *<input required inputMode="numeric" maxLength={14} className="input mt-2 font-normal" value={form.cpf} onChange={(e) => setForm((f) => ({ ...f, cpf: maskCpf(e.target.value) }))} placeholder="000.000.000-00" autoComplete="off" /></label>}
+              </div>
+              <label className="flex cursor-pointer items-center gap-3 text-sm font-semibold text-navy-950">
+                <input type="checkbox" className="h-5 w-5 accent-[#d71920]" checked={form.foreigner} onChange={(e) => setForm((f) => ({ ...f, foreigner: e.target.checked }))} /> Sou estrangeiro (usar passaporte)
+              </label>
+              <div><p className="text-sm font-bold text-navy-950">Forma de pagamento</p>
+                <div className="mt-2 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Forma de pagamento">
+                  {([['UNDEFINED', 'Pix ou cartão'], ['PIX', 'Pix'], ['CREDIT_CARD', 'Cartão']] as const).map(([v, label]) =>
+                    <button key={v} type="button" role="radio" aria-checked={form.billing === v} onClick={() => setForm((f) => ({ ...f, billing: v }))}
+                      className={`rounded-2xl border-2 px-3 py-3 text-sm font-bold transition ${form.billing === v ? 'border-brand-red bg-red-50 text-brand-red-dark' : 'border-slate-200 text-slate-600'}`}>{label}</button>)}
+                </div></div>
+              {state === 'error' && <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm font-semibold text-brand-red-dark">{errorMsg}</p>}
+              <button type="submit" disabled={state === 'sending' || !tier} className="btn-primary w-full !py-4 !text-base disabled:opacity-60">
+                {state === 'sending' ? <><Loader2 size={18} className="animate-spin" /> Salvando no banco...</> : <><Ticket size={18} /> {ticketsLive ? 'Comprar' : 'Cadastrar'} {tier?.name} · {tier ? formatBRL(tier.price) : ''}</>}
+              </button>
+              <p className="text-xs leading-5 text-slate-400">{ticketsLive
+                ? 'Você será redirecionado à fatura segura do Asaas. Após a confirmação, o QR fica no seu painel e chega por e-mail.'
+                : 'Seu cadastro é salvo no banco da AIHB/SC como pendente. Nenhum pagamento é gerado nesta etapa.'}</p>
+            </form>
+          )}
+        </div>
+        <aside className="space-y-6">
+          <article className="rounded-[2rem] bg-navy-950 p-7 text-white">
+            <p className="eyebrow">Resumo</p><h3 className="mt-3 text-xl font-black">{event.title}</h3>
+            <dl className="mt-5 space-y-3 text-sm">
+              <div className="flex justify-between gap-4"><dt className="text-white/60">Data</dt><dd className="text-right font-bold">{formatDateTime(event.starts_at)}</dd></div>
+              <div className="flex justify-between gap-4"><dt className="text-white/60">Local</dt><dd className="text-right font-bold">{event.venue}</dd></div>
+              <div className="flex justify-between gap-4"><dt className="text-white/60">Ingresso</dt><dd className="font-bold">{tier?.name}</dd></div>
+              <div className="flex justify-between gap-4 border-t border-white/15 pt-3 text-base"><dt>Total</dt><dd className="font-black">{tier ? formatBRL(tier.price) : '—'}</dd></div>
+            </dl>
+            <p className="mt-5 flex items-start gap-2 text-xs leading-5 text-white/55"><QrCode size={15} className="mt-0.5 shrink-0" /> QR Code único por compra, conferido na entrada pela equipe. Casal: um QR para as 2 pessoas.</p>
+          </article>
+          <article className="card"><h3 className="text-lg font-extrabold text-navy-950">Regras do evento</h3>
+            <p className="mt-3 whitespace-pre-line text-sm leading-6 text-slate-600">{event.rules}</p>
+            <p className="mt-4 text-sm text-slate-600">Dúvidas? <a className="font-bold text-brand-red hover:underline" href={`mailto:${site.email}`}>{site.email}</a> ou <Link className="font-bold text-brand-red hover:underline" to="/contato">fale conosco</Link>.</p>
+          </article>
+        </aside>
+      </div>
+    </div></section>
+  </>)
+}

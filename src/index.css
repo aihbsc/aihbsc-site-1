@@ -1,0 +1,29 @@
+@import "tailwindcss";
+
+@theme {
+  --color-navy-950: #04102e;
+  --color-navy-900: #071a4d;
+  --color-navy-800: #0a2566;
+  --color-navy-700: #123a8f;
+  --color-brand-red: #d71920;
+  --color-brand-red-dark: #a80f16;
+  --color-sand: #f6f1e7;
+  --font-sans: Inter, ui-sans-system, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+html { scroll-behavior: smooth; }
+body { @apply bg-white text-slate-900 antialiased; font-family: var(--font-sans); }
+::selection { background: #d71920; color: white; }
+
+.container-x { @apply mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-10; }
+.eyebrow { @apply text-xs font-bold uppercase tracking-[0.22em] text-brand-red; }
+.btn-primary { @apply inline-flex items-center justify-center gap-2 rounded-full bg-brand-red px-6 py-3 text-sm font-bold text-white shadow-lg shadow-red-600/20 transition hover:-translate-y-0.5 hover:bg-brand-red-dark focus:outline-none focus:ring-4 focus:ring-red-200; }
+.btn-ghost { @apply inline-flex items-center justify-center gap-2 rounded-full border border-white/25 bg-white/10 px-6 py-3 text-sm font-bold text-white backdrop-blur transition hover:bg-white/20 focus:outline-none focus:ring-4 focus:ring-white/20; }
+.btn-dark { @apply inline-flex items-center justify-center gap-2 rounded-full bg-navy-900 px-6 py-3 text-sm font-bold text-white transition hover:-translate-y-0.5 hover:bg-navy-800 focus:outline-none focus:ring-4 focus:ring-blue-200; }
+.card { @apply rounded-3xl border border-slate-200/80 bg-white p-6 shadow-[0_18px_50px_-24px_rgba(7,26,77,0.35)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_28px_60px_-24px_rgba(7,26,77,0.45)]; }
+.input { @apply w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-navy-700 focus:bg-white focus:ring-4 focus:ring-blue-100; }
+
+@keyframes floaty { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+.animate-floaty { animation: floaty 6s ease-in-out infinite; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+.animate-fade-up { animation: fadeUp .8s ease both; }

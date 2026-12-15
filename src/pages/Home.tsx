@@ -1,0 +1,117 @@
+import { Link } from 'react-router-dom'
+import { ArrowRight, BriefcaseBusiness, CalendarDays, GraduationCap, HandHeart, HeartHandshake, Languages, Music4, Ticket, Scale, Sparkles, Users } from 'lucide-react'
+import { site } from '../lib/site'
+import { CtaBand, SectionTitle } from '../components/ui'
+
+const pillars = [
+  { icon: HeartHandshake, title: 'Acolhimento', text: 'Receber quem chega com dignidade, escuta e orientação para os primeiros passos no Brasil.' },
+  { icon: Languages, title: 'Integração e idioma', text: 'Apoio para aprender português, entender a cultura local e participar plenamente da sociedade catarinense.' },
+  { icon: Users, title: 'Comunidade', text: 'Fortalecer laços entre famílias haitianas, parceiros e a comunidade brasileira.' },
+  { icon: Sparkles, title: 'Cultura e identidade', text: 'Valorizar a história, a fé, a música, a culinária e as tradições do povo haitiano.' },
+]
+
+const support = [
+  { icon: Scale, title: 'Orientação e direitos', text: 'Informações gerais para buscar serviços públicos e conhecer direitos e deveres.' },
+  { icon: BriefcaseBusiness, title: 'Trabalho e empreendedorismo', text: 'Conexão com oportunidades, capacitação e incentivo a quem quer empreender.' },
+  { icon: GraduationCap, title: 'Educação', text: 'Incentivo aos estudos de crianças, jovens e adultos, do português à formação profissional.' },
+  { icon: HandHeart, title: 'Solidariedade', text: 'Rede de apoio mútuo em momentos difíceis, com respeito e responsabilidade.' },
+]
+
+export default function Home() {
+  return (
+    <>
+      {/* HERO — estrutura M7: fundo escuro premium, headline forte, CTAs, visual à direita */}
+      <section className="relative overflow-hidden bg-navy-950 pb-24 pt-36 text-white lg:pb-32 lg:pt-44">
+        <div className="absolute inset-0 bg-[radial-gradient(60rem_30rem_at_85%_-10%,rgba(215,25,32,0.35),transparent),radial-gradient(50rem_28rem_at_-10%_20%,rgba(37,99,235,0.35),transparent)]" />
+        <div className="container-x relative grid items-center gap-14 lg:grid-cols-[1.15fr_0.85fr]">
+          <div className="animate-fade-up">
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-1.5 text-xs font-bold uppercase tracking-widest text-white/85">
+              <span className="h-2 w-2 rounded-full bg-brand-red" /> Santa Catarina · Brasil
+            </span>
+            <h1 className="mt-6 text-5xl font-black leading-[1.02] tracking-tight sm:text-6xl xl:text-7xl">
+              Uma ponte entre o <span className="text-brand-red">Haiti</span> e Santa Catarina.
+            </h1>
+            <p className="mt-6 max-w-xl text-lg leading-8 text-white/70">
+              A AIHB/SC acolhe, orienta e fortalece a comunidade haitiana em Santa Catarina — com dignidade, cultura, fé e oportunidades para construir uma nova história sem perder as raízes.
+            </p>
+            <p className="mt-4 font-semibold text-white/90">Byenveni lakay. <span className="font-normal text-white/55">Bienvenue chez vous. Bem-vindo a casa.</span></p>
+            <div className="mt-9 flex flex-wrap gap-3">
+              <Link to="/ingressos" className="btn-primary"><Ticket size={17} /> Comprar ingressos · 20/12</Link>
+              <Link to="/apoio" className="btn-ghost">Preciso de apoio</Link>
+            </div>
+            <div className="mt-10 flex flex-wrap gap-x-8 gap-y-3 text-sm text-white/60">
+              <span><strong className="text-white">Acolhimento</strong> humano</span>
+              <span><strong className="text-white">Cultura</strong> viva</span>
+              <span><strong className="text-white">Comunidade</strong> unida</span>
+            </div>
+          </div>
+          <div className="relative mx-auto w-full max-w-md animate-floaty">
+            <div className="absolute inset-8 rounded-full bg-brand-red/30 blur-3xl" />
+            <img src={site.logo} alt="Brasão da AIHB/SC — Associação dos Imigrantes Haitianos no Brasil, Santa Catarina"
+              className="relative aspect-square w-full rounded-full bg-white object-cover shadow-2xl ring-8 ring-white/10" />
+          </div>
+        </div>
+      </section>
+
+      {/* PILARES */}
+      <section className="py-24">
+        <div className="container-x">
+          <SectionTitle eyebrow="Nossa missão" title={<>Acolher, integrar e <span className="text-brand-red">fortalecer</span></>}
+            text="Quatro pilares guiam o trabalho da associação junto à comunidade haitiana e à sociedade catarinense." />
+          <div className="mt-14 grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
+            {pillars.map(({ icon: Icon, title, text }) => (
+              <article key={title} className="card">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-navy-900 text-white"><Icon size={22} /></div>
+                <h3 className="mt-5 text-lg font-extrabold text-navy-950">{title}</h3>
+                <p className="mt-2 text-sm leading-6 text-slate-600">{text}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* APOIO */}
+      <section className="bg-sand/60 py-24">
+        <div className="container-x">
+          <SectionTitle eyebrow="Apoio à comunidade" title="Como podemos ajudar"
+            text="Orientação prática para a vida no Brasil, sempre com respeito, informação e rede de parceiros." />
+          <div className="mt-14 grid gap-6 md:grid-cols-2">
+            {support.map(({ icon: Icon, title, text }) => (
+              <article key={title} className="card flex gap-5">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-red-50 text-brand-red"><Icon size={22} /></div>
+                <div>
+                  <h3 className="text-lg font-extrabold text-navy-950">{title}</h3>
+                  <p className="mt-1.5 text-sm leading-6 text-slate-600">{text}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+          <div className="mt-10 text-center"><Link to="/apoio" className="btn-dark">Ver áreas de apoio <ArrowRight size={16} /></Link></div>
+        </div>
+      </section>
+
+      {/* CULTURA + EVENTOS */}
+      <section className="py-24">
+        <div className="container-x grid gap-6 lg:grid-cols-2">
+          <article className="relative overflow-hidden rounded-[2rem] bg-navy-900 p-8 text-white sm:p-12">
+            <Music4 className="text-brand-red" size={34} />
+            <h2 className="mt-5 text-3xl font-black">Cultura que atravessa o oceano</h2>
+            <p className="mt-3 leading-7 text-white/70">Música, gastronomia, idioma crioulo, fé e memória: celebramos a identidade haitiana e compartilhamos nossa cultura com Santa Catarina.</p>
+            <Link to="/cultura" className="btn-ghost mt-7">Explorar cultura <ArrowRight size={16} /></Link>
+          </article>
+          <article className="relative overflow-hidden rounded-[2rem] bg-brand-red p-8 text-white sm:p-12">
+            <CalendarDays size={34} />
+            <h2 className="mt-5 text-3xl font-black">Eventos e encontros</h2>
+            <p className="mt-3 leading-7 text-white/85">Evento em 20 de dezembro de 2026 — Solteiro R$ 29,90, Casal R$ 54,90 e VIP R$ 129,90 com comidas e bebidas exclusivas.</p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Link to="/ingressos" className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-bold text-brand-red-dark transition hover:-translate-y-0.5"><Ticket size={16} /> Comprar ingressos</Link>
+              <Link to="/eventos" className="btn-ghost !px-6 !py-3">Ver eventos <ArrowRight size={16} /></Link>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <CtaBand />
+    </>
+  )
+}

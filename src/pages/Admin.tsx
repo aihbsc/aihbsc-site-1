@@ -1,0 +1,291 @@
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
+import { Camera, CheckCircle2, Pencil, Plus, Save, Search, Trash2, Users, XCircle } from 'lucide-react'
+import { supabase } from '../lib/supabase'
+import { useAuth } from '../lib/auth'
+import {
+  fetchAllEvents, formatBRL, formatDateTime,
+  type EventOrder, type EventStatus, type EventWithTickets, type TicketType,
+} from '../lib/events'
+
+type TierDraft = { id?: string; name: string; description: string; perks: string; price: string; capacity: string; admits: string; active: boolean }
+const emptyTier = (): TierDraft => ({ name: '', description: '', perks: 'Entrada no evento', price: '', capacity: '100', admits: '1', active: true })
+const slugify = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+const toLocalInput = (iso: string) => { const d = new Date(iso); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16) }
+
+export default function Admin() {
+  const { user, profile, loading } = useAuth()
+  const isAdmin = profile?.role === 'admin'
+  const [tab, setTab] = useState<'guests' | 'events'>('guests')
+  const [events, setEvents] = useState<EventWithTickets[]>([])
+  const [orders, setOrders] = useState<EventOrder[]>([])
+  const [eventFilter, setEventFilter] = useState('all')
+  const [q, setQ] = useState('')
+  const [code, setCode] = useState('')
+  const [result, setResult] = useState('')
+  const [scanning, setScanning] = useState(false)
+  const video = useRef<HTMLVideoElement>(null)
+  const streamRef = useRef<MediaStream | null>(null)
+
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [ev, setEv] = useState({ title: '', slug: '', description: '', starts_at: '', ends_at: '', venue: '', rules: 'Documento com foto na entrada. QR Code único por compra.', status: 'draft' as EventStatus })
+  const [tiers, setTiers] = useState<TierDraft[]>([
+    { name: 'Solteiro', description: 'Entrada individual', perks: 'Entrada no evento\nQR Code da compra', price: '29.90', capacity: '100', admits: '1', active: true },
+    { name: 'Casal', description: 'Entrada para 2 pessoas', perks: 'Entrada para 2 pessoas\nQR Code único do casal', price: '54.90', capacity: '100', admits: '2', active: true },
+    { name: 'VIP', description: 'Experiência VIP', perks: 'Entrada no evento\nComidas exclusivas\nBebidas exclusivas\nQR Code da compra', price: '129.90', capacity: '30', admits: '1', active: true },
+  ])
+  const [saving, setSaving] = useState(false)
+
+  async function load() {
+    if (!supabase) return
+    const [evs, ord] = await Promise.all([
+      fetchAllEvents().catch((e) => { setResult(e.message); return [] as EventWithTickets[] }),
+      supabase.from('event_orders').select('*,events(title,starts_at,venue),ticket_types(name,admits,perks)').order('created_at', { ascending: false }),
+    ])
+    setEvents(evs)
+    if (ord.error) setResult(ord.error.message)
+    setOrders(((ord.data ?? []) as EventOrder[]).map((o) => ({ ...o, amount: o.amount == null ? null : Number(o.amount) })))
+  }
+  useEffect(() => { if (profile && profile.role !== 'member') load() }, [profile])
+  useEffect(() => () => streamRef.current?.getTracks().forEach((t) => t.stop()), [])
+
+  async function checkin(raw: string) {
+    if (!supabase) return
+    const qr = raw.trim().match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i)?.[0]
+    if (!qr) { setResult('Código inválido. Cole o QR completo.'); return }
+    const { data, error } = await supabase.rpc('checkin_event_order', { p_qr: qr })
+    if (error) setResult(error.message)
+    else {
+      const d = data as any
+      setResult(d.ok
+        ? `✅ Entrada liberada: ${d.name}${d.companion_name ? ' + ' + d.companion_name : ''} · ${d.ticket || ''} · ${d.event || ''}`
+        : d.reason === 'already_used' ? `⚠️ QR já usado por ${d.name}.`
+        : d.reason === 'not_paid' ? `⚠️ ${d.name} ainda não pagou (${d.status}).`
+        : '⚠️ QR não encontrado.')
+    }
+    load()
+  }
+
+  async function scan() {
+    setScanning(true)
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+      streamRef.current = stream
+      if (video.current) { video.current.srcObject = stream; await video.current.play() }
+      const BD = (window as any).BarcodeDetector
+      if (!BD) { setResult('Câmera aberta; leitor QR não suportado neste navegador, digite o código.'); return }
+      const det = new BD({ formats: ['qr_code'] })
+      const tick = async () => {
+        if (!video.current || !streamRef.current) return
+        const codes = await det.detect(video.current).catch(() => [])
+        if (codes[0]) { stream.getTracks().forEach((t) => t.stop()); streamRef.current = null; setScanning(false); checkin(codes[0].rawValue) }
+        else requestAnimationFrame(tick)
+      }
+      tick()
+    } catch { setScanning(false); setResult('Sem permissão de câmera; digite o código.') }
+  }
+
+  function editEvent(e: EventWithTickets) {
+    setEditingId(e.id)
+    setEv({ title: e.title, slug: e.slug, description: e.description, starts_at: toLocalInput(e.starts_at), ends_at: e.ends_at ? toLocalInput(e.ends_at) : '', venue: e.venue, rules: e.rules, status: e.status })
+    setTiers(e.ticket_types.map((t) => ({ id: t.id, name: t.name, description: t.description, perks: t.perks.join('\n'), price: String(t.price), capacity: String(t.capacity), admits: String(t.admits), active: t.active })))
+    setTab('events'); window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+  function newEvent() {
+    setEditingId(null)
+    setEv({ title: '', slug: '', description: '', starts_at: '', ends_at: '', venue: '', rules: 'Documento com foto na entrada. QR Code único por compra.', status: 'draft' })
+    setTiers([
+      { name: 'Solteiro', description: 'Entrada individual', perks: 'Entrada no evento\nQR Code da compra', price: '29.90', capacity: '100', admits: '1', active: true },
+      { name: 'Casal', description: 'Entrada para 2 pessoas', perks: 'Entrada para 2 pessoas\nQR Code único do casal', price: '54.90', capacity: '100', admits: '2', active: true },
+      { name: 'VIP', description: 'Experiência VIP', perks: 'Entrada no evento\nComidas exclusivas\nBebidas exclusivas\nQR Code da compra', price: '129.90', capacity: '30', admits: '1', active: true },
+    ])
+  }
+
+  async function saveEvent(e: FormEvent) {
+    e.preventDefault()
+    if (!supabase || !isAdmin) return
+    setSaving(true); setResult('')
+    try {
+      const payload = {
+        title: ev.title.trim(), slug: slugify(ev.slug || ev.title), description: ev.description.trim(),
+        starts_at: new Date(ev.starts_at).toISOString(), ends_at: ev.ends_at ? new Date(ev.ends_at).toISOString() : null,
+        venue: ev.venue.trim() || 'Local a confirmar', rules: ev.rules.trim(), status: ev.status,
+        updated_at: new Date().toISOString(),
+      }
+      let eventId = editingId
+      if (eventId) {
+        const { error } = await supabase.from('events').update(payload).eq('id', eventId)
+        if (error) throw error
+      } else {
+        const { data, error } = await supabase.from('events').insert({ ...payload, created_by: user?.id }).select('id').single()
+        if (error) throw error
+        eventId = data.id
+      }
+      const existing = events.find((x) => x.id === eventId)?.ticket_types ?? []
+      const keptIds = new Set<string>()
+      for (let i = 0; i < tiers.length; i++) {
+        const t = tiers[i]
+        const row = {
+          event_id: eventId, name: t.name.trim(), description: t.description.trim(),
+          perks: t.perks.split('\n').map((p) => p.trim()).filter(Boolean),
+          price: Number(String(t.price).replace(',', '.')), capacity: Number(t.capacity),
+          admits: Number(t.admits), active: t.active, sort_order: i + 1, updated_at: new Date().toISOString(),
+        }
+        if (!row.name || !(row.price > 0) || !(row.capacity > 0)) throw new Error(`Confira o ingresso ${i + 1}: nome, preço e capacidade.`)
+        if (t.id) {
+          keptIds.add(t.id)
+          const { error } = await supabase.from('ticket_types').update(row).eq('id', t.id)
+          if (error) throw error
+        } else {
+          const { data, error } = await supabase.from('ticket_types').insert(row).select('id').single()
+          if (error) throw error
+          keptIds.add(data.id)
+        }
+      }
+      for (const old of existing) {
+        if (!keptIds.has(old.id)) {
+          const { error } = await supabase.from('ticket_types').delete().eq('id', old.id)
+          if (error) throw new Error(`Não deu para apagar "${old.name}" (provavelmente já tem compras). Desative em vez de apagar.`)
+        }
+      }
+      setResult(editingId ? '✅ Evento atualizado no banco.' : '✅ Novo evento criado no banco.')
+      await load(); if (!editingId) newEvent()
+    } catch (err) { setResult(err instanceof Error ? err.message : 'Erro ao salvar evento.') }
+    setSaving(false)
+  }
+
+  async function deleteEvent(e: EventWithTickets) {
+    if (!supabase || !confirm(`Apagar o evento "${e.title}"? Isso só funciona se não houver compras.`)) return
+    const { error } = await supabase.from('events').delete().eq('id', e.id)
+    setResult(error ? `Não deu para apagar: ${error.message}` : '✅ Evento apagado.')
+    load()
+  }
+
+  const filtered = useMemo(() => orders.filter((o) =>
+    (eventFilter === 'all' || o.event_id === eventFilter) &&
+    [o.name, o.companion_name || '', o.email, o.phone || '', o.ticket_types?.name || '', o.events?.title || '']
+      .join(' ').toLowerCase().includes(q.trim().toLowerCase())), [orders, eventFilter, q])
+  const scoped = eventFilter === 'all' ? orders : orders.filter((o) => o.event_id === eventFilter)
+  const paid = scoped.filter((o) => o.status === 'pago')
+  const inside = paid.filter((o) => o.checked_at)
+  const people = (list: EventOrder[]) => list.reduce((s, o) => s + (o.ticket_types?.admits || 1), 0)
+
+  if (loading) return <section className="container-x py-32">Carregando…</section>
+  if (!user) return <section className="container-x py-32 text-center"><h1 className="text-3xl font-black">Painel da equipe</h1><Link className="btn-primary mt-6" to="/entrar">Entrar</Link></section>
+  if (!profile || profile.role === 'member') return <section className="container-x py-32 text-center">
+    <XCircle className="mx-auto text-brand-red" /><h1 className="mt-3 text-3xl font-black">Sem acesso de equipe</h1>
+    <p className="text-slate-500">Um administrador precisa promover seu perfil para team/admin no banco.</p></section>
+
+  return <section className="bg-sand py-28"><div className="container-x">
+    <div className="flex flex-wrap items-end justify-between gap-4">
+      <div><p className="eyebrow">Administração AIHB/SC</p>
+        <h1 className="mt-1 text-4xl font-black text-navy-950">Painel do evento</h1>
+        <p className="mt-2 text-slate-600">{scoped.length} cadastrados · {paid.length} compras pagas ({people(paid)} pessoas) · {inside.length} check-ins ({people(inside)} dentro)</p></div>
+      <div className="flex gap-2">
+        <button className={tab === 'guests' ? 'btn-primary' : 'btn-dark'} onClick={() => setTab('guests')}><Users size={16} /> Cadastrados & check-in</button>
+        <button className={tab === 'events' ? 'btn-primary' : 'btn-dark'} onClick={() => setTab('events')}><Plus size={16} /> Eventos</button>
+      </div>
+    </div>
+    {result && <p className="mt-6 rounded-3xl bg-white p-4 font-semibold text-navy-950 shadow-sm">{result}</p>}
+
+    {tab === 'guests' && <>
+      <div className="card mt-8"><h2 className="font-black">Validar entrada na porta (QR)</h2>
+        <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+          <input className="input" placeholder="Cole o código QR (UUID)" value={code} onChange={(e) => setCode(e.target.value)} />
+          <button className="btn-primary" onClick={() => checkin(code)}><CheckCircle2 size={17} /> Check-in</button>
+          <button className="btn-dark" onClick={scan}><Camera size={17} /> Câmera</button>
+        </div>
+        {scanning && <video ref={video} className="mt-4 max-h-80 w-full rounded-3xl bg-black object-cover" muted playsInline />}
+      </div>
+
+      <div className="card mt-6">
+        <div className="grid gap-3 lg:grid-cols-[1fr_320px_auto]">
+          <div className="flex gap-2"><Search className="mt-3 shrink-0 text-slate-400" />
+            <input className="input" placeholder="Buscar por nome, acompanhante, e-mail ou WhatsApp…" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+          <select className="input" value={eventFilter} onChange={(e) => setEventFilter(e.target.value)}>
+            <option value="all">Todos os eventos</option>
+            {events.map((e) => <option key={e.id} value={e.id}>{e.title}</option>)}
+          </select>
+          <button className="btn-dark" onClick={() => {
+            const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`
+            const csv = 'nome,acompanhante,email,telefone,evento,ingresso,valor,status,checkin\n' + filtered.map((o) =>
+              [o.name, o.companion_name, o.email, o.phone, o.events?.title, o.ticket_types?.name, o.amount, o.status, o.checked_at].map(esc).join(',')).join('\n')
+            const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'cadastrados-aihbsc.csv'; a.click()
+          }}>CSV</button>
+        </div>
+        <div className="mt-5 divide-y">
+          {filtered.map((o) => <div key={o.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+            <div className="min-w-0"><strong>{o.name}{o.companion_name ? ` + ${o.companion_name}` : ''}</strong>
+              <p className="text-sm text-slate-500">{o.email} · {o.phone || 'sem telefone'} · {o.ticket_types?.name || 'Ingresso'}{o.amount != null ? ` · ${formatBRL(o.amount)}` : ''}</p>
+              <p className="text-xs text-slate-400">{o.events?.title || ''} · cadastro {formatDateTime(o.created_at)}</p></div>
+            <span className={`rounded-full px-3 py-1 text-xs font-bold ${o.checked_at ? 'bg-emerald-100 text-emerald-800' : o.status === 'pago' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
+              {o.checked_at ? 'DENTRO' : o.status.toUpperCase()}</span>
+            {o.status === 'pago' && !o.checked_at && <button className="btn-primary !px-4 !py-2" onClick={() => checkin(o.qr_code)}>Check-in</button>}
+          </div>)}
+          {!filtered.length && <p className="py-6 text-slate-500">Nenhum cadastrado encontrado.</p>}
+        </div>
+      </div>
+    </>}
+
+    {tab === 'events' && <>
+      {!isAdmin && <p className="mt-8 rounded-3xl bg-amber-50 p-5 font-semibold text-amber-900">Você é da equipe (check-in). Criar/editar eventos é só para administradores.</p>}
+      {isAdmin && <form onSubmit={saveEvent} className="card mt-8 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-2xl font-black text-navy-950">{editingId ? 'Editar evento' : 'Criar novo evento'}</h2>
+          {editingId && <button type="button" className="btn-dark" onClick={newEvent}><Plus size={16} /> Novo evento</button>}
+        </div>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <label className="block text-sm font-bold">Título *<input required className="input mt-2 font-normal" value={ev.title} onChange={(e) => setEv({ ...ev, title: e.target.value, slug: editingId ? ev.slug : slugify(e.target.value) })} /></label>
+          <label className="block text-sm font-bold">Link (slug)<input className="input mt-2 font-normal" value={ev.slug} onChange={(e) => setEv({ ...ev, slug: slugify(e.target.value) })} /></label>
+          <label className="block text-sm font-bold">Data e hora *<input required type="datetime-local" className="input mt-2 font-normal" value={ev.starts_at} onChange={(e) => setEv({ ...ev, starts_at: e.target.value })} /></label>
+          <label className="block text-sm font-bold">Término<input type="datetime-local" className="input mt-2 font-normal" value={ev.ends_at} onChange={(e) => setEv({ ...ev, ends_at: e.target.value })} /></label>
+          <label className="block text-sm font-bold">Local<input className="input mt-2 font-normal" value={ev.venue} onChange={(e) => setEv({ ...ev, venue: e.target.value })} placeholder="Local a confirmar" /></label>
+          <label className="block text-sm font-bold">Status<select className="input mt-2 font-normal" value={ev.status} onChange={(e) => setEv({ ...ev, status: e.target.value as EventStatus })}>
+            <option value="draft">Rascunho</option><option value="published">Publicado</option><option value="cancelled">Cancelado</option><option value="finished">Encerrado</option></select></label>
+        </div>
+        <label className="block text-sm font-bold">Descrição<textarea className="input mt-2 font-normal" rows={3} value={ev.description} onChange={(e) => setEv({ ...ev, description: e.target.value })} /></label>
+        <label className="block text-sm font-bold">Regras<textarea className="input mt-2 font-normal" rows={2} value={ev.rules} onChange={(e) => setEv({ ...ev, rules: e.target.value })} /></label>
+
+        <h3 className="text-lg font-black text-navy-950">Ingressos deste evento</h3>
+        {tiers.map((t, i) => <div key={i} className="rounded-3xl border border-slate-200 p-5">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <label className="block text-sm font-bold">Nome *<input required className="input mt-2 font-normal" value={t.name} onChange={(e) => setTiers(tiers.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} /></label>
+            <label className="block text-sm font-bold">Preço R$ *<input required inputMode="decimal" className="input mt-2 font-normal" value={t.price} onChange={(e) => setTiers(tiers.map((x, j) => j === i ? { ...x, price: e.target.value } : x))} /></label>
+            <label className="block text-sm font-bold">Capacidade *<input required type="number" min={1} className="input mt-2 font-normal" value={t.capacity} onChange={(e) => setTiers(tiers.map((x, j) => j === i ? { ...x, capacity: e.target.value } : x))} /></label>
+            <label className="block text-sm font-bold">Pessoas por ingresso<input type="number" min={1} max={20} className="input mt-2 font-normal" value={t.admits} onChange={(e) => setTiers(tiers.map((x, j) => j === i ? { ...x, admits: e.target.value } : x))} /></label>
+          </div>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <label className="block text-sm font-bold">Descrição<input className="input mt-2 font-normal" value={t.description} onChange={(e) => setTiers(tiers.map((x, j) => j === i ? { ...x, description: e.target.value } : x))} /></label>
+            <label className="block text-sm font-bold">Benefícios (um por linha)<textarea className="input mt-2 font-normal" rows={3} value={t.perks} onChange={(e) => setTiers(tiers.map((x, j) => j === i ? { ...x, perks: e.target.value } : x))} /></label>
+          </div>
+          <div className="mt-4 flex items-center justify-between">
+            <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" className="h-5 w-5 accent-[#d71920]" checked={t.active} onChange={(e) => setTiers(tiers.map((x, j) => j === i ? { ...x, active: e.target.checked } : x))} /> Ativo para venda</label>
+            <button type="button" className="font-bold text-brand-red" onClick={() => setTiers(tiers.filter((_, j) => j !== i))}><Trash2 className="mr-1 inline" size={16} /> Remover</button>
+          </div>
+        </div>)}
+        <button type="button" className="btn-dark" onClick={() => setTiers([...tiers, emptyTier()])}><Plus size={16} /> Adicionar ingresso</button>
+        <button disabled={saving} className="btn-primary w-full !py-4 disabled:opacity-60"><Save size={17} /> {saving ? 'Salvando no banco…' : editingId ? 'Salvar evento' : 'Criar evento no banco'}</button>
+      </form>}
+
+      <div className="mt-8 grid gap-5 lg:grid-cols-2">
+        {events.map((e) => <article key={e.id} className="card">
+          <div className="flex items-start justify-between gap-3">
+            <div><h3 className="text-xl font-black text-navy-950">{e.title}</h3>
+              <p className="mt-1 text-sm text-slate-500">{formatDateTime(e.starts_at)} · {e.venue}</p></div>
+            <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold">{e.status}</span>
+          </div>
+          <ul className="mt-4 space-y-1.5 text-sm text-slate-600">
+            {e.ticket_types.map((t: TicketType) => <li key={t.id} className="flex justify-between gap-3">
+              <span>{t.name}{t.active ? '' : ' (inativo)'} · {t.sold}/{t.capacity} vendidos</span><strong>{formatBRL(t.price)}</strong></li>)}
+          </ul>
+          <p className="mt-3 text-sm text-slate-500">{orders.filter((o) => o.event_id === e.id).length} cadastrados</p>
+          {isAdmin && <div className="mt-5 flex gap-3">
+            <button className="btn-primary !px-4 !py-2" onClick={() => editEvent(e)}><Pencil size={15} /> Editar</button>
+            <button className="btn-dark !px-4 !py-2" onClick={() => deleteEvent(e)}><Trash2 size={15} /> Apagar</button>
+            <Link className="btn-dark !px-4 !py-2" to={`/ingressos?evento=${e.slug}`}>Ver venda</Link>
+          </div>}
+        </article>)}
+      </div>
+    </>}
+  </div></section>
+}

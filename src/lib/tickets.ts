@@ -1,0 +1,55 @@
+import { supabase, supabaseReady } from './supabase'
+import type { TicketType } from './events'
+
+export type CheckoutPayload = {
+  event_id: string
+  ticket_type_id: string
+  name: string
+  email: string
+  phone: string
+  cpf?: string
+  passport?: string
+  companion_name?: string
+  foreigner: boolean
+  billing: 'PIX' | 'CREDIT_CARD' | 'UNDEFINED'
+}
+
+export type CheckoutResult =
+  | { mode: 'registered'; code: string; orderId: string; tier: TicketType }
+  | { mode: 'asaas'; invoiceUrl: string; orderId?: string }
+
+/**
+ * Cobrança real só com VITE_TICKETS_LIVE=true (Edge Function event-checkout
+ * + secret ASAAS_API_KEY). Sem cobrança ativa, o cadastro/pedido é gravado
+ * no Supabase como 'pendente' via RPC create_event_order — nada em
+ * localStorage, nenhum pagamento gerado.
+ */
+export const ticketsLive =
+  supabaseReady && (import.meta.env.VITE_TICKETS_LIVE as string | undefined) === 'true'
+
+export async function startTicketCheckout(
+  payload: CheckoutPayload,
+  tier: TicketType,
+): Promise<CheckoutResult> {
+  if (!supabase) throw new Error('Banco de dados não configurado.')
+  if (ticketsLive) {
+    const { data, error } = await supabase.functions.invoke('event-checkout', { body: payload })
+    if (error) throw error
+    const d = data as { invoiceUrl?: string; orderId?: string } | null
+    if (!d?.invoiceUrl) throw new Error('Checkout sem link de pagamento. Tente novamente.')
+    return { mode: 'asaas', invoiceUrl: d.invoiceUrl, orderId: d.orderId }
+  }
+  const { data, error } = await supabase.rpc('create_event_order', {
+    p_event_id: payload.event_id,
+    p_ticket_type_id: payload.ticket_type_id,
+    p_name: payload.name,
+    p_email: payload.email,
+    p_phone: payload.phone,
+    p_cpf: payload.cpf ?? null,
+    p_passport: payload.passport ?? null,
+    p_companion_name: payload.companion_name ?? null,
+  })
+  if (error) throw new Error(error.message)
+  const d = data as { id: string; qr_code: string }
+  return { mode: 'registered', code: d.qr_code, orderId: d.id, tier }
+}
