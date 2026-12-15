@@ -29,8 +29,8 @@ Deno.serve(async (req) => {
     userId = data?.user?.id ?? null
   }
 
-  const { data: ev } = await sb.from('events').select('*').eq('id', b.event_id).eq('status', 'published').single()
-  if (!ev) return json({ error: 'Evento indisponível.' }, 400)
+  const { data: ev, error: evError } = await sb.from('events').select('*').eq('id', b.event_id).eq('status', 'published').single()
+  if (!ev) return json({ error: `Evento indisponível. ${evError?.message ?? ''}` }, 400)
   const { data: t } = await sb.from('ticket_types').select('*')
     .eq('id', b.ticket_type_id).eq('event_id', b.event_id).eq('active', true).single()
   if (!t) return json({ error: 'Ingresso inválido.' }, 400)
@@ -49,7 +49,7 @@ Deno.serve(async (req) => {
     }),
   })
   const cust = await custRes.json().catch(() => null)
-  if (!custRes.ok || !cust?.id) { await release(); return json({ error: 'Não foi possível criar o cliente no gateway.' }, 502) }
+  if (!custRes.ok || !cust?.id) { await release(); return json({ error: `Cliente gateway: ${cust?.errors?.[0]?.description ?? custRes.status}` }, 502) }
 
   const billing = 'PIX' // AIHB/SC: somente Pix
   const payRes = await fetch(`${base}/payments`, {
@@ -61,7 +61,7 @@ Deno.serve(async (req) => {
     }),
   })
   const pay = await payRes.json().catch(() => null)
-  if (!payRes.ok || !pay?.invoiceUrl) { await release(); return json({ error: 'Não foi possível gerar a cobrança.' }, 502) }
+  if (!payRes.ok || !pay?.invoiceUrl) { await release(); return json({ error: `Cobrança: ${pay?.errors?.[0]?.description ?? payRes.status}` }, 502) }
 
   const { data: order, error: orderError } = await sb.from('event_orders').insert({
     event_id: ev.id, ticket_type_id: t.id, user_id: userId,
