@@ -17,10 +17,11 @@ const toLocalInput = (iso: string) => { const d = new Date(iso); return new Date
 export default function Admin() {
   const { user, profile, loading, profileLoading } = useAuth()
   const isAdmin = profile?.role === 'admin'
-  const [tab, setTab] = useState<'guests' | 'events' | 'contacts'>('guests')
+  const [tab, setTab] = useState<'guests' | 'events' | 'contacts' | 'users'>('guests')
   const [events, setEvents] = useState<EventWithTickets[]>([])
   const [orders, setOrders] = useState<EventOrder[]>([])
   const [contacts, setContacts] = useState<any[]>([])
+  const [users, setUsers] = useState<any[]>([])
   const [eventFilter, setEventFilter] = useState('all')
   const [q, setQ] = useState('')
   const [code, setCode] = useState('')
@@ -49,6 +50,8 @@ export default function Admin() {
     setEvents(evs)
     const ct = await supabase.from('contact_messages').select('*').order('created_at', { ascending: false })
     setContacts(ct.data ?? [])
+    const us = await supabase.from('profiles').select('*').order('created_at', { ascending: false })
+    setUsers(us.data ?? [])
     if (ord.error) setResult(ord.error.message)
     setOrders(((ord.data ?? []) as EventOrder[]).map((o) => ({ ...o, amount: o.amount == null ? null : Number(o.amount) })))
   }
@@ -196,6 +199,7 @@ export default function Admin() {
         <button className={tab === 'guests' ? 'btn-primary' : 'btn-dark'} onClick={() => setTab('guests')}><Users size={16} /> Cadastrados & check-in</button>
         <button className={tab === 'events' ? 'btn-primary' : 'btn-dark'} onClick={() => setTab('events')}><Plus size={16} /> Eventos</button>
         <button className={tab === 'contacts' ? 'btn-primary' : 'btn-dark'} onClick={() => setTab('contacts')}>Contatos ({contacts.length})</button>
+        <button className={tab === 'users' ? 'btn-primary' : 'btn-dark'} onClick={() => setTab('users')}>Usuários ({users.length})</button>
       </div>
     </div>
     {result && <p className="mt-6 rounded-3xl bg-white p-4 font-semibold text-navy-950 shadow-sm">{result}</p>}
@@ -284,6 +288,19 @@ export default function Admin() {
         <p className="mt-3 text-sm text-slate-500">{c.email}{c.phone ? ' · ' + c.phone : ''}</p>
       </article>)}
     </div>}
+    {tab === 'users' && <div className="mt-8 grid gap-4">
+      <p className="text-slate-600">Todos os usuários do sistema. Promova quem deve ser <strong>administrador</strong> ou equipe de check-in.</p>
+      {users.map((u) => <article key={u.id} className="card flex flex-wrap items-center justify-between gap-4">
+        <div><h3 className="font-black text-navy-950">{u.full_name || u.name || 'Sem nome'}</h3>
+        <p className="text-sm text-slate-500">{u.email} · desde {u.created_at ? formatDateTime(u.created_at) : ''}</p></div>
+        <div className="flex items-center gap-2">
+          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold uppercase">{u.role}</span>
+          {(['member','team','admin'] as const).map((r) => <button key={r} disabled={u.role === r} className={r === 'admin' ? 'btn-primary !px-3 !py-2 disabled:opacity-40' : 'btn-dark !px-3 !py-2 disabled:opacity-40'}
+            onClick={async () => { if (!supabase) return; const { data, error } = await supabase.rpc('set_user_role', { p_user: u.id, p_role: r }); if (error) setResult(error.message); else if (!data?.ok) setResult('Sem permissão.'); else { setResult((u.email) + ' agora é ' + r); load() } }}>
+            {r === 'admin' ? 'Tornar admin' : r === 'team' ? 'Equipe' : 'Membro'}</button>)}
+        </div>
+      </article>)}
+    </div>}
     {tab === 'events' && <>
       {!isAdmin && <p className="mt-8 rounded-3xl bg-amber-50 p-5 font-semibold text-amber-900">Você é da equipe (check-in). Criar/editar eventos é só para administradores.</p>}
       {isAdmin && <form onSubmit={saveEvent} className="card mt-8 space-y-5">
@@ -301,7 +318,8 @@ export default function Admin() {
             <option value="draft">Rascunho</option><option value="published">Publicado</option><option value="cancelled">Cancelado</option><option value="finished">Encerrado</option><option value="archived">Arquivado</option></select></label>
         </div>
         <div className="grid gap-5 sm:grid-cols-2">
-          <label className="block text-sm font-bold">Capa do evento (link da imagem)<input className="input mt-2 font-normal" value={ev.cover_url} onChange={(e) => setEv({ ...ev, cover_url: e.target.value })} placeholder="https://… ou /capa-evento.jpg" />{ev.cover_url && <img src={ev.cover_url} alt="Capa do evento" className="mt-3 h-36 w-full rounded-2xl object-cover" />}</label>
+          <label className="block text-sm font-bold">Capa do evento (link da imagem)<input className="input mt-2 font-normal" value={ev.cover_url} onChange={(e) => setEv({ ...ev, cover_url: e.target.value })} placeholder="https://… ou /capa-evento.jpg" />
+            <input type="file" accept="image/*" className="mt-3 block w-full text-sm" onChange={async (e) => { const f = e.target.files?.[0]; if (!f || !supabase) return; const path = Date.now() + '-' + f.name.replace(/[^a-zA-Z0-9.]/g, '-'); const up = await supabase.storage.from('event-covers').upload(path, f, { upsert: true }); if (up.error) { setResult(up.error.message); return } const pub = supabase.storage.from('event-covers').getPublicUrl(path); setEv((v) => ({ ...v, cover_url: pub.data.publicUrl })); setResult('Capa enviada. Salve o evento.') }} />{ev.cover_url && <img src={ev.cover_url} alt="Capa do evento" className="mt-3 h-36 w-full rounded-2xl object-cover" />}</label>
           <label className="block text-sm font-bold">Expira / arquiva em<input type="datetime-local" className="input mt-2 font-normal" value={ev.expires_at} onChange={(e) => setEv({ ...ev, expires_at: e.target.value })} /><span className="mt-1 block text-xs font-normal text-slate-500">Vazio = arquiva automaticamente 1 dia depois do evento.</span></label>
         </div>
         <label className="block text-sm font-bold">Descrição<textarea className="input mt-2 font-normal" rows={3} value={ev.description} onChange={(e) => setEv({ ...ev, description: e.target.value })} /></label>
@@ -317,7 +335,8 @@ export default function Admin() {
           </div>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <div className="grid gap-5 sm:grid-cols-2">
-          <label className="block text-sm font-bold">Capa do evento (link da imagem)<input className="input mt-2 font-normal" value={ev.cover_url} onChange={(e) => setEv({ ...ev, cover_url: e.target.value })} placeholder="https://… ou /capa-evento.jpg" />{ev.cover_url && <img src={ev.cover_url} alt="Capa do evento" className="mt-3 h-36 w-full rounded-2xl object-cover" />}</label>
+          <label className="block text-sm font-bold">Capa do evento (link da imagem)<input className="input mt-2 font-normal" value={ev.cover_url} onChange={(e) => setEv({ ...ev, cover_url: e.target.value })} placeholder="https://… ou /capa-evento.jpg" />
+            <input type="file" accept="image/*" className="mt-3 block w-full text-sm" onChange={async (e) => { const f = e.target.files?.[0]; if (!f || !supabase) return; const path = Date.now() + '-' + f.name.replace(/[^a-zA-Z0-9.]/g, '-'); const up = await supabase.storage.from('event-covers').upload(path, f, { upsert: true }); if (up.error) { setResult(up.error.message); return } const pub = supabase.storage.from('event-covers').getPublicUrl(path); setEv((v) => ({ ...v, cover_url: pub.data.publicUrl })); setResult('Capa enviada. Salve o evento.') }} />{ev.cover_url && <img src={ev.cover_url} alt="Capa do evento" className="mt-3 h-36 w-full rounded-2xl object-cover" />}</label>
           <label className="block text-sm font-bold">Expira / arquiva em<input type="datetime-local" className="input mt-2 font-normal" value={ev.expires_at} onChange={(e) => setEv({ ...ev, expires_at: e.target.value })} /><span className="mt-1 block text-xs font-normal text-slate-500">Vazio = arquiva automaticamente 1 dia depois do evento.</span></label>
         </div>
         <label className="block text-sm font-bold">Descrição<input className="input mt-2 font-normal" value={t.description} onChange={(e) => setTiers(tiers.map((x, j) => j === i ? { ...x, description: e.target.value } : x))} /></label>
