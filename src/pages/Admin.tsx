@@ -195,8 +195,8 @@ export default function Admin() {
       <div><p className="eyebrow">Administração AIHB/SC</p>
         <h1 className="mt-1 text-4xl font-black text-navy-950">Painel do evento</h1>
         <p className="mt-2 text-slate-600">{scoped.length} cadastrados · {paid.length} compras pagas ({people(paid)} pessoas) · {inside.length} check-ins ({people(inside)} dentro)</p></div>
-      <div className="flex gap-2">
-        <button className={tab === 'guests' ? 'btn-primary' : 'btn-dark'} onClick={() => setTab('guests')}><Users size={16} /> Cadastrados & check-in</button>
+      <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto [&>button]:justify-center [&>button]:!px-3 [&>button]:text-sm">
+        <button className={tab === 'guests' ? 'btn-primary' : 'btn-dark'} onClick={() => setTab('guests')}><Users size={16} /> Cadastrados</button>
         <button className={tab === 'events' ? 'btn-primary' : 'btn-dark'} onClick={() => setTab('events')}><Plus size={16} /> Eventos</button>
         <button className={tab === 'contacts' ? 'btn-primary' : 'btn-dark'} onClick={() => setTab('contacts')}>Contatos ({contacts.length})</button>
         <button className={tab === 'users' ? 'btn-primary' : 'btn-dark'} onClick={() => setTab('users')}>Usuários ({users.length})</button>
@@ -318,13 +318,12 @@ export default function Admin() {
             <option value="draft">Rascunho</option><option value="published">Publicado</option><option value="cancelled">Cancelado</option><option value="finished">Encerrado</option><option value="archived">Arquivado</option></select></label>
         </div>
         <div className="grid gap-5 sm:grid-cols-2">
-          <label className="block text-sm font-bold">Capa do evento (link da imagem)<input className="input mt-2 font-normal" value={ev.cover_url} onChange={(e) => setEv({ ...ev, cover_url: e.target.value })} placeholder="https://… ou /capa-evento.jpg" />
+          <label className="block text-sm font-bold">Capa do evento (link ou upload)<input className="input mt-2 font-normal" value={ev.cover_url} onChange={(e) => setEv({ ...ev, cover_url: e.target.value })} placeholder="https://… ou /capa-evento.jpg" />
             <input type="file" accept="image/*" className="mt-3 block w-full text-sm" onChange={async (e) => { const f = e.target.files?.[0]; if (!f || !supabase) return; const path = Date.now() + '-' + f.name.replace(/[^a-zA-Z0-9.]/g, '-'); const up = await supabase.storage.from('event-covers').upload(path, f, { upsert: true }); if (up.error) { setResult(up.error.message); return } const pub = supabase.storage.from('event-covers').getPublicUrl(path); setEv((v) => ({ ...v, cover_url: pub.data.publicUrl })); setResult('Capa enviada. Salve o evento.') }} />{ev.cover_url && <img src={ev.cover_url} alt="Capa do evento" className="mt-3 h-36 w-full rounded-2xl object-cover" />}</label>
           <label className="block text-sm font-bold">Expira / arquiva em<input type="datetime-local" className="input mt-2 font-normal" value={ev.expires_at} onChange={(e) => setEv({ ...ev, expires_at: e.target.value })} /><span className="mt-1 block text-xs font-normal text-slate-500">Vazio = arquiva automaticamente 1 dia depois do evento.</span></label>
         </div>
         <label className="block text-sm font-bold">Descrição<textarea className="input mt-2 font-normal" rows={3} value={ev.description} onChange={(e) => setEv({ ...ev, description: e.target.value })} /></label>
         <label className="block text-sm font-bold">Regras<textarea className="input mt-2 font-normal" rows={2} value={ev.rules} onChange={(e) => setEv({ ...ev, rules: e.target.value })} /></label>
-
         <h3 className="text-lg font-black text-navy-950">Ingressos deste evento</h3>
         {tiers.map((t, i) => <div key={i} className="rounded-3xl border border-slate-200 p-5">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -334,11 +333,6 @@ export default function Admin() {
             <label className="block text-sm font-bold">Pessoas por ingresso<input type="number" min={1} max={20} className="input mt-2 font-normal" value={t.admits} onChange={(e) => setTiers(tiers.map((x, j) => j === i ? { ...x, admits: e.target.value } : x))} /></label>
           </div>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <div className="grid gap-5 sm:grid-cols-2">
-          <label className="block text-sm font-bold">Capa do evento (link da imagem)<input className="input mt-2 font-normal" value={ev.cover_url} onChange={(e) => setEv({ ...ev, cover_url: e.target.value })} placeholder="https://… ou /capa-evento.jpg" />
-            <input type="file" accept="image/*" className="mt-3 block w-full text-sm" onChange={async (e) => { const f = e.target.files?.[0]; if (!f || !supabase) return; const path = Date.now() + '-' + f.name.replace(/[^a-zA-Z0-9.]/g, '-'); const up = await supabase.storage.from('event-covers').upload(path, f, { upsert: true }); if (up.error) { setResult(up.error.message); return } const pub = supabase.storage.from('event-covers').getPublicUrl(path); setEv((v) => ({ ...v, cover_url: pub.data.publicUrl })); setResult('Capa enviada. Salve o evento.') }} />{ev.cover_url && <img src={ev.cover_url} alt="Capa do evento" className="mt-3 h-36 w-full rounded-2xl object-cover" />}</label>
-          <label className="block text-sm font-bold">Expira / arquiva em<input type="datetime-local" className="input mt-2 font-normal" value={ev.expires_at} onChange={(e) => setEv({ ...ev, expires_at: e.target.value })} /><span className="mt-1 block text-xs font-normal text-slate-500">Vazio = arquiva automaticamente 1 dia depois do evento.</span></label>
-        </div>
         <label className="block text-sm font-bold">Descrição<input className="input mt-2 font-normal" value={t.description} onChange={(e) => setTiers(tiers.map((x, j) => j === i ? { ...x, description: e.target.value } : x))} /></label>
             <label className="block text-sm font-bold">Benefícios (um por linha)<textarea className="input mt-2 font-normal" rows={3} value={t.perks} onChange={(e) => setTiers(tiers.map((x, j) => j === i ? { ...x, perks: e.target.value } : x))} /></label>
           </div>
