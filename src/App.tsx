@@ -7,6 +7,7 @@ import Culture from './pages/Culture'
 import Events from './pages/Events'
 import Contact from './pages/Contact'
 import Tickets from './pages/Tickets'
+import EventSales from './pages/EventSales'
 import Login from './pages/Login'
 import Account from './pages/Account'
 import Admin from './pages/Admin'
@@ -28,6 +29,7 @@ export default function App() {
           <Route path="cultura" element={<Culture />} />
           <Route path="eventos" element={<Events />} />
           <Route path="ingressos" element={<Tickets />} />
+          <Route path="ingressos/:slug" element={<EventSales />} />
           <Route path="contato" element={<Contact />} />
           <Route path="entrar" element={<Login />} />
           <Route path="minha-conta" element={<Account />} />

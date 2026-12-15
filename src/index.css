@@ -27,3 +27,11 @@ body { @apply bg-white text-slate-900 antialiased; font-family: var(--font-sans)
 .animate-floaty { animation: floaty 6s ease-in-out infinite; }
 @keyframes fadeUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
 .animate-fade-up { animation: fadeUp .8s ease both; }
+
+@keyframes cardIn { from { opacity: 0; transform: translateY(28px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.event-card { animation: cardIn .7s cubic-bezier(.22,1,.36,1) both; transition: transform .45s cubic-bezier(.22,1,.36,1), box-shadow .45s; }
+.event-card:hover { transform: translateY(-10px); box-shadow: 0 36px 70px -28px rgba(7,26,77,.55); }
+.btn-buy { position: relative; overflow: hidden; isolation: isolate; }
+.btn-buy::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.45) 50%, transparent 70%); transform: translateX(-120%); transition: transform .7s ease; }
+.btn-buy:hover::after { transform: translateX(120%); }
+@media (prefers-reduced-motion: reduce) { .event-card, .animate-floaty, .animate-fade-up { animation: none; } .event-card:hover { transform: none; } }
