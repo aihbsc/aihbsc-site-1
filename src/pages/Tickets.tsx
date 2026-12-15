@@ -50,6 +50,8 @@ export default function Tickets() {
               className="event-card group overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-[0_18px_50px_-24px_rgba(7,26,77,0.35)]">
               <Link to={`/ingressos/${event.slug}`} className="block" aria-label={`Ver evento ${event.title}`}>
                 <div className={`relative h-56 overflow-hidden bg-gradient-to-br ${covers[i % covers.length]}`}>
+                  <img src="/capa-evento.jpg" alt="" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-navy-950/80 via-transparent to-transparent" />
                   <div className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-white/15 blur-2xl transition duration-700 group-hover:scale-150" />
                   <div className="absolute -bottom-20 -left-10 h-56 w-56 rounded-full bg-brand-red/40 blur-3xl transition duration-700 group-hover:scale-125" />
                   <img src="/logo-aihbsc.png" alt="" className="absolute right-5 top-5 h-14 w-14 rounded-2xl bg-white/90 object-contain p-1 shadow-lg transition duration-500 group-hover:-rotate-6 group-hover:scale-110" />

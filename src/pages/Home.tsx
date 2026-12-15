@@ -53,6 +53,29 @@ export default function Home() {
         </div>
       </section>
 
+
+      {/* GALERIA — mosaico organizado */}
+      <section className="py-20">
+        <div className="container-x">
+          <SectionTitle eyebrow="Nossa comunidade" title={<>Presença, parceria e <span className="text-brand-red">representatividade</span></>}
+            text="A AIHB/SC em diálogo com instituições e parceiros em Santa Catarina." />
+          <div className="mt-12 grid auto-rows-[180px] grid-cols-2 gap-4 sm:auto-rows-[220px] lg:grid-cols-4">
+            <figure className="group relative col-span-2 row-span-2 overflow-hidden rounded-[2rem] shadow-xl">
+              <img src="/foto-comunidade-2.jpg" alt="Comunidade haitiana em reunião institucional" className="h-full w-full object-cover transition duration-700 group-hover:scale-105" />
+              <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-navy-950/85 to-transparent p-6 pt-16 font-bold text-white">Diálogo e representatividade</figcaption>
+            </figure>
+            <figure className="group relative col-span-2 overflow-hidden rounded-[2rem] shadow-xl lg:col-span-2">
+              <img src="/foto-comunidade-1.jpg" alt="Parceria com a comunidade" className="h-full w-full object-cover object-[center_30%] transition duration-700 group-hover:scale-105" />
+              <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-navy-950/85 to-transparent p-5 pt-12 font-bold text-white">Parcerias que acolhem</figcaption>
+            </figure>
+            <figure className="group relative col-span-2 overflow-hidden rounded-[2rem] shadow-xl lg:col-span-2">
+              <img src="/foto-comunidade-3.jpg" alt="Encontro em Criciúma" className="h-full w-full object-cover object-[center_25%] transition duration-700 group-hover:scale-105" />
+              <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-navy-950/85 to-transparent p-5 pt-12 font-bold text-white">Criciúma, Santa Catarina</figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
       {/* PILARES */}
       <section className="py-24">
         <div className="container-x">

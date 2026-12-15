@@ -80,6 +80,8 @@ export default function EventSales() {
 
   return (<>
     <section className="relative overflow-hidden bg-navy-950 pb-16 pt-36 text-white">
+      <img src="/capa-evento.jpg" alt="" className="absolute inset-0 h-full w-full object-cover opacity-45" />
+      <div className="absolute inset-0 bg-gradient-to-r from-navy-950/95 via-navy-950/70 to-transparent" />
       <div className="absolute -right-32 -top-32 h-96 w-96 rounded-full bg-brand-red/30 blur-3xl animate-floaty" />
       <div className="absolute -bottom-40 left-1/4 h-96 w-96 rounded-full bg-blue-600/30 blur-3xl" />
       <div className="container-x relative animate-fade-up">
