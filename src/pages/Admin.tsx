@@ -14,7 +14,7 @@ const slugify = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, ''
 const toLocalInput = (iso: string) => { const d = new Date(iso); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16) }
 
 export default function Admin() {
-  const { user, profile, loading } = useAuth()
+  const { user, profile, loading, profileLoading } = useAuth()
   const isAdmin = profile?.role === 'admin'
   const [tab, setTab] = useState<'guests' | 'events'>('guests')
   const [events, setEvents] = useState<EventWithTickets[]>([])
@@ -170,7 +170,7 @@ export default function Admin() {
   const inside = paid.filter((o) => o.checked_at)
   const people = (list: EventOrder[]) => list.reduce((s, o) => s + (o.ticket_types?.admits || 1), 0)
 
-  if (loading) return <section className="container-x py-32">Carregando…</section>
+  if (loading || profileLoading) return <section className="container-x py-32">Carregando…</section>
   if (!user) return <section className="container-x py-32 text-center"><h1 className="text-3xl font-black">Painel da equipe</h1><Link className="btn-primary mt-6" to="/entrar">Entrar</Link></section>
   if (!profile || profile.role === 'member') return <section className="container-x py-32 text-center">
     <XCircle className="mx-auto text-brand-red" /><h1 className="mt-3 text-3xl font-black">Sem acesso de equipe</h1>
