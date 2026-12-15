@@ -1,3 +1,4 @@
+import Countdown from '../components/Countdown'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { QRCodeSVG } from 'qrcode.react'
@@ -80,7 +81,7 @@ export default function EventSales() {
 
   return (<>
     <section className="relative overflow-hidden bg-navy-950 pb-16 pt-36 text-white">
-      <img src="/capa-evento.jpg" alt="" className="absolute inset-0 h-full w-full object-cover opacity-45" />
+      <img src={event.cover_url || '/capa-evento.jpg'} alt="" className="absolute inset-0 h-full w-full object-cover opacity-45" />
       <div className="absolute inset-0 bg-gradient-to-r from-navy-950/95 via-navy-950/70 to-transparent" />
       <div className="absolute -right-32 -top-32 h-96 w-96 rounded-full bg-brand-red/30 blur-3xl animate-floaty" />
       <div className="absolute -bottom-40 left-1/4 h-96 w-96 rounded-full bg-blue-600/30 blur-3xl" />
@@ -90,6 +91,7 @@ export default function EventSales() {
         <h1 className="mt-4 max-w-4xl text-4xl font-black leading-[1.05] tracking-tight sm:text-6xl">{event.title}</h1>
         <p className="mt-5 max-w-2xl text-lg leading-8 text-white/70">{event.description}</p>
         <p className="mt-4 inline-flex rounded-full bg-white/15 px-4 py-2 text-sm font-bold text-white backdrop-blur">Presença do Consulado-Geral do Haiti em Florianópolis</p>
+        <Countdown target={event.starts_at} />
         <a href="#comprar" className="btn-primary btn-buy mt-8 !px-8 !py-4 !text-base"><Ticket size={19} /> Comprar ingresso</a>
       </div>
     </section>

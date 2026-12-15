@@ -30,7 +30,7 @@ export default function Admin() {
   const streamRef = useRef<MediaStream | null>(null)
 
   const [editingId, setEditingId] = useState<string | null>(null)
-  const [ev, setEv] = useState({ title: '', slug: '', description: '', starts_at: '', ends_at: '', venue: '', rules: 'Documento com foto na entrada. QR Code único por compra.', status: 'draft' as EventStatus })
+  const [ev, setEv] = useState({ title: '', slug: '', description: '', starts_at: '', ends_at: '', venue: '', cover_url: '', expires_at: '', rules: 'Documento com foto na entrada. QR Code único por compra.', status: 'draft' as EventStatus })
   const [tiers, setTiers] = useState<TierDraft[]>([
     { name: 'Solteiro', description: 'Entrada individual', perks: 'Entrada no evento\nQR Code da compra', price: '29.90', capacity: '100', admits: '1', active: true },
     { name: 'Casal', description: 'Entrada para 2 pessoas', perks: 'Entrada para 2 pessoas\nQR Code único do casal', price: '54.90', capacity: '100', admits: '2', active: true },
@@ -93,13 +93,13 @@ export default function Admin() {
 
   function editEvent(e: EventWithTickets) {
     setEditingId(e.id)
-    setEv({ title: e.title, slug: e.slug, description: e.description, starts_at: toLocalInput(e.starts_at), ends_at: e.ends_at ? toLocalInput(e.ends_at) : '', venue: e.venue, rules: e.rules, status: e.status })
+    setEv({ title: e.title, slug: e.slug, description: e.description, starts_at: toLocalInput(e.starts_at), ends_at: e.ends_at ? toLocalInput(e.ends_at) : '', venue: e.venue, cover_url: e.cover_url ?? '', expires_at: e.expires_at ? toLocalInput(e.expires_at) : '', rules: e.rules, status: e.status })
     setTiers(e.ticket_types.map((t) => ({ id: t.id, name: t.name, description: t.description, perks: t.perks.join('\n'), price: String(t.price), capacity: String(t.capacity), admits: String(t.admits), active: t.active })))
     setTab('events'); window.scrollTo({ top: 0, behavior: 'smooth' })
   }
   function newEvent() {
     setEditingId(null)
-    setEv({ title: '', slug: '', description: '', starts_at: '', ends_at: '', venue: '', rules: 'Documento com foto na entrada. QR Code único por compra.', status: 'draft' })
+    setEv({ title: '', slug: '', description: '', starts_at: '', ends_at: '', venue: '', cover_url: '', expires_at: '', rules: 'Documento com foto na entrada. QR Code único por compra.', status: 'draft' })
     setTiers([
       { name: 'Solteiro', description: 'Entrada individual', perks: 'Entrada no evento\nQR Code da compra', price: '29.90', capacity: '100', admits: '1', active: true },
       { name: 'Casal', description: 'Entrada para 2 pessoas', perks: 'Entrada para 2 pessoas\nQR Code único do casal', price: '54.90', capacity: '100', admits: '2', active: true },
@@ -115,7 +115,7 @@ export default function Admin() {
       const payload = {
         title: ev.title.trim(), slug: slugify(ev.slug || ev.title), description: ev.description.trim(),
         starts_at: new Date(ev.starts_at).toISOString(), ends_at: ev.ends_at ? new Date(ev.ends_at).toISOString() : null,
-        venue: ev.venue.trim() || 'Local a confirmar', rules: ev.rules.trim(), status: ev.status,
+        venue: ev.venue.trim() || 'Local a confirmar', cover_url: ev.cover_url.trim() || null, expires_at: ev.expires_at ? new Date(ev.expires_at).toISOString() : new Date(new Date(ev.starts_at).getTime()+864e5).toISOString(), rules: ev.rules.trim(), status: ev.status,
         updated_at: new Date().toISOString(),
       }
       let eventId = editingId
@@ -266,7 +266,11 @@ export default function Admin() {
           <label className="block text-sm font-bold">Término<input type="datetime-local" className="input mt-2 font-normal" value={ev.ends_at} onChange={(e) => setEv({ ...ev, ends_at: e.target.value })} /></label>
           <label className="block text-sm font-bold">Local<input className="input mt-2 font-normal" value={ev.venue} onChange={(e) => setEv({ ...ev, venue: e.target.value })} placeholder="Local a confirmar" /></label>
           <label className="block text-sm font-bold">Status<select className="input mt-2 font-normal" value={ev.status} onChange={(e) => setEv({ ...ev, status: e.target.value as EventStatus })}>
-            <option value="draft">Rascunho</option><option value="published">Publicado</option><option value="cancelled">Cancelado</option><option value="finished">Encerrado</option></select></label>
+            <option value="draft">Rascunho</option><option value="published">Publicado</option><option value="cancelled">Cancelado</option><option value="finished">Encerrado</option><option value="archived">Arquivado</option></select></label>
+        </div>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <label className="block text-sm font-bold">Capa do evento (link da imagem)<input className="input mt-2 font-normal" value={ev.cover_url} onChange={(e) => setEv({ ...ev, cover_url: e.target.value })} placeholder="https://… ou /capa-evento.jpg" />{ev.cover_url && <img src={ev.cover_url} alt="Capa do evento" className="mt-3 h-36 w-full rounded-2xl object-cover" />}</label>
+          <label className="block text-sm font-bold">Expira / arquiva em<input type="datetime-local" className="input mt-2 font-normal" value={ev.expires_at} onChange={(e) => setEv({ ...ev, expires_at: e.target.value })} /><span className="mt-1 block text-xs font-normal text-slate-500">Vazio = arquiva automaticamente 1 dia depois do evento.</span></label>
         </div>
         <label className="block text-sm font-bold">Descrição<textarea className="input mt-2 font-normal" rows={3} value={ev.description} onChange={(e) => setEv({ ...ev, description: e.target.value })} /></label>
         <label className="block text-sm font-bold">Regras<textarea className="input mt-2 font-normal" rows={2} value={ev.rules} onChange={(e) => setEv({ ...ev, rules: e.target.value })} /></label>
@@ -280,7 +284,11 @@ export default function Admin() {
             <label className="block text-sm font-bold">Pessoas por ingresso<input type="number" min={1} max={20} className="input mt-2 font-normal" value={t.admits} onChange={(e) => setTiers(tiers.map((x, j) => j === i ? { ...x, admits: e.target.value } : x))} /></label>
           </div>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <label className="block text-sm font-bold">Descrição<input className="input mt-2 font-normal" value={t.description} onChange={(e) => setTiers(tiers.map((x, j) => j === i ? { ...x, description: e.target.value } : x))} /></label>
+            <div className="grid gap-5 sm:grid-cols-2">
+          <label className="block text-sm font-bold">Capa do evento (link da imagem)<input className="input mt-2 font-normal" value={ev.cover_url} onChange={(e) => setEv({ ...ev, cover_url: e.target.value })} placeholder="https://… ou /capa-evento.jpg" />{ev.cover_url && <img src={ev.cover_url} alt="Capa do evento" className="mt-3 h-36 w-full rounded-2xl object-cover" />}</label>
+          <label className="block text-sm font-bold">Expira / arquiva em<input type="datetime-local" className="input mt-2 font-normal" value={ev.expires_at} onChange={(e) => setEv({ ...ev, expires_at: e.target.value })} /><span className="mt-1 block text-xs font-normal text-slate-500">Vazio = arquiva automaticamente 1 dia depois do evento.</span></label>
+        </div>
+        <label className="block text-sm font-bold">Descrição<input className="input mt-2 font-normal" value={t.description} onChange={(e) => setTiers(tiers.map((x, j) => j === i ? { ...x, description: e.target.value } : x))} /></label>
             <label className="block text-sm font-bold">Benefícios (um por linha)<textarea className="input mt-2 font-normal" rows={3} value={t.perks} onChange={(e) => setTiers(tiers.map((x, j) => j === i ? { ...x, perks: e.target.value } : x))} /></label>
           </div>
           <div className="mt-4 flex items-center justify-between">

@@ -22,7 +22,7 @@ export default function Home() {
     <>
       {/* HERO — estrutura M7: fundo escuro premium, headline forte, CTAs, visual à direita */}
       <section className="relative overflow-hidden bg-navy-950 pb-24 pt-36 text-white lg:pb-32 lg:pt-44">
-        <div className="absolute inset-0 bg-[radial-gradient(60rem_30rem_at_85%_-10%,rgba(215,25,32,0.35),transparent),radial-gradient(50rem_28rem_at_-10%_20%,rgba(37,99,235,0.35),transparent)]" />
+        <img src="/foto-comunidade-2.jpg" alt="" className="absolute inset-0 h-full w-full object-cover" /><div className="absolute inset-0 bg-navy-950/72" />
         <div className="container-x relative grid items-center gap-14 lg:grid-cols-[1.15fr_0.85fr]">
           <div className="animate-fade-up">
             <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-1.5 text-xs font-bold uppercase tracking-widest text-white/85">
@@ -45,11 +45,13 @@ export default function Home() {
               <span><strong className="text-white">Comunidade</strong> unida</span>
             </div>
           </div>
-          <div className="relative mx-auto w-full max-w-md animate-floaty">
-            <div className="absolute inset-8 rounded-full bg-brand-red/30 blur-3xl" />
-            <img src={site.logo} alt="Brasão da AIHB/SC — Associação dos Imigrantes Haitianos no Brasil, Santa Catarina"
-              className="relative aspect-square w-full rounded-full bg-white object-cover shadow-2xl ring-8 ring-white/10" />
-          </div>
+          <figure className="relative mx-auto w-full max-w-md overflow-hidden rounded-[2rem] shadow-2xl ring-1 ring-white/20">
+            <img src="/foto-comunidade-1.jpg" alt="Comunidade haitiana reunida em Santa Catarina" className="aspect-[4/3] w-full object-cover" />
+            <figcaption className="flex items-center gap-3 bg-white p-4 text-navy-950">
+              <img src={site.logo} alt="Brasão da AIHB/SC" className="h-12 w-12 rounded-full object-cover" />
+              <span className="text-sm font-bold leading-snug">Associação dos Imigrantes Haitianos no Brasil — Santa Catarina</span>
+            </figcaption>
+          </figure>
         </div>
       </section>
 
