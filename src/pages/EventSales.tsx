@@ -65,7 +65,7 @@ export default function EventSales() {
         companion_name: tier.admits > 1 ? form.companion.trim() : undefined,
         foreigner: form.foreigner, billing: form.billing,
       }, tier)
-      if (res.mode === 'asaas' && !res.pix) { window.location.href = res.invoiceUrl; return }
+      if (res.mode === 'asaas' && !res.pix?.payload) { setErrorMsg('O Pix foi gerado, mas o QR não carregou aqui. Toque em Comprar de novo ou fale com a organização.'); setState('error'); return }
       setResult(res); setState('done')
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Não foi possível concluir. Tente novamente.'); setState('error')
