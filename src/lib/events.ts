@@ -1,10 +1,10 @@
 import { supabase } from './supabase'
 
-export type EventStatus = 'draft' | 'published' | 'cancelled' | 'finished'
+export type EventStatus = 'draft' | 'published' | 'cancelled' | 'finished' | 'archived'
 export type AiEvent = {
   id: string; slug: string; title: string; description: string
   starts_at: string; ends_at: string | null; venue: string; rules: string
-  status: EventStatus; created_by: string | null; created_at: string; updated_at: string
+  status: EventStatus; cover_url?: string | null; expires_at?: string | null; created_by: string | null; created_at: string; updated_at: string
 }
 export type TicketType = {
   id: string; event_id: string; name: string; description: string; perks: string[]
@@ -37,11 +37,12 @@ const normalize = (rows: unknown): EventWithTickets[] =>
 
 export async function fetchPublishedEvents(): Promise<EventWithTickets[]> {
   if (!supabase) throw new Error('Banco de dados não configurado.')
+  await supabase.rpc('archive_expired_events')
   const { data, error } = await supabase
     .from('events').select('*,ticket_types(*)')
     .eq('status', 'published').order('starts_at', { ascending: true })
   if (error) throw error
-  return normalize(data)
+  return normalize(data).filter((e) => new Date(e.expires_at ?? new Date(e.starts_at).getTime() + 864e5).getTime() > Date.now())
 }
 
 export async function fetchAllEvents(): Promise<EventWithTickets[]> {
