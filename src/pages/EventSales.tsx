@@ -123,7 +123,7 @@ export default function EventSales() {
 
 
       <div className="mt-12">
-        <h2 className="text-center text-3xl font-black text-navy-950">Comida boa, do nosso jeito</h2>
+        <h2 className="text-center text-3xl font-black text-navy-950">Comida típica haitiana</h2>
         <p className="mx-auto mt-2 max-w-xl text-center text-slate-600">Sabores do Haiti e do Brasil para celebrar em comunidade. VIP com comidas e bebidas exclusivas.</p>
         <div className="mt-8 grid gap-5 md:grid-cols-2">
           <figure className="group relative overflow-hidden rounded-[2rem] shadow-xl">
