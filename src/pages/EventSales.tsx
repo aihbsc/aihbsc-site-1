@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { QRCodeSVG } from 'qrcode.react'
-import { ArrowLeft, BadgeCheck, CalendarDays, Check, CreditCard, Loader2, MapPin, QrCode, ShieldCheck, Ticket, TriangleAlert, Users } from 'lucide-react'
+import { ArrowLeft, BadgeCheck, CalendarDays, Check, Copy, CreditCard, Loader2, MapPin, QrCode, ShieldCheck, Ticket, TriangleAlert, Users } from 'lucide-react'
 import { PageHero } from '../components/ui'
 import { fetchPublishedEvents, formatBRL, formatDateTime, type EventWithTickets } from '../lib/events'
 import { site } from '../lib/site'
-import { startTicketCheckout, ticketsLive, type CheckoutResult } from '../lib/tickets'
+import { fetchOrderStatus, startTicketCheckout, ticketsLive, type CheckoutResult } from '../lib/tickets'
 import { useAuth } from '../lib/auth'
 
 const onlyDigits = (v: string) => v.replace(/\D/g, '')
@@ -18,15 +18,29 @@ export default function EventSales() {
   const [events, setEvents] = useState<EventWithTickets[]>([])
   const [loadError, setLoadError] = useState('')
   const [tierId, setTierId] = useState('')
-  const [form, setForm] = useState({ name: '', email: '', phone: '', cpf: '', passport: '', companion: '', foreigner: false, billing: 'UNDEFINED' as 'PIX' | 'CREDIT_CARD' | 'UNDEFINED' })
+  const [form, setForm] = useState({ name: '', email: '', phone: '', cpf: '', passport: '', companion: '', foreigner: false, billing: 'PIX' as const })
   const [state, setState] = useState<'idle' | 'sending' | 'done' | 'error'>('idle')
   const [result, setResult] = useState<CheckoutResult | null>(null)
   const [errorMsg, setErrorMsg] = useState('')
+  const [paidQr, setPaidQr] = useState('')
+  const [copied, setCopied] = useState(false)
 
   useEffect(() => { fetchPublishedEvents().then(setEvents).catch((e) => setLoadError(e.message || 'Erro ao carregar eventos do banco.')) }, [])
   useEffect(() => {
     if (user) setForm((f) => ({ ...f, name: f.name || profile?.full_name || '', email: f.email || user.email || '' }))
   }, [user, profile])
+
+  useEffect(() => {
+    if (state !== 'done' || result?.mode !== 'asaas' || !result.orderId || paidQr) return
+    let alive = true
+    const tick = async () => {
+      const st = await fetchOrderStatus(result.orderId!)
+      if (alive && st?.status === 'pago' && st.qr_code) setPaidQr(st.qr_code)
+    }
+    tick()
+    const id = setInterval(tick, 4000)
+    return () => { alive = false; clearInterval(id) }
+  }, [state, result, paidQr])
 
   const event = useMemo(() => events.find((e) => e.slug === slug || e.id === slug) ?? null, [events, slug])
   const tiers = useMemo(() => (event?.ticket_types ?? []).filter((t) => t.active), [event])
@@ -51,7 +65,7 @@ export default function EventSales() {
         companion_name: tier.admits > 1 ? form.companion.trim() : undefined,
         foreigner: form.foreigner, billing: form.billing,
       }, tier)
-      if (res.mode === 'asaas') { window.location.href = res.invoiceUrl; return }
+      if (res.mode === 'asaas' && !res.pix) { window.location.href = res.invoiceUrl; return }
       setResult(res); setState('done')
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Não foi possível concluir. Tente novamente.'); setState('error')
@@ -84,7 +98,7 @@ export default function EventSales() {
       <div className="flex flex-wrap gap-x-8 gap-y-3 text-sm font-semibold text-navy-950">
         <span className="inline-flex items-center gap-2"><CalendarDays size={17} className="text-brand-red" /> {formatDateTime(event.starts_at)}</span>
         <span className="inline-flex items-center gap-2"><MapPin size={17} className="text-brand-red" /> {event.venue}</span>
-        <span className="inline-flex items-center gap-2"><ShieldCheck size={17} className="text-brand-red" /> Pagamento Pix ou cartão via Asaas</span>
+        <span className="inline-flex items-center gap-2"><ShieldCheck size={17} className="text-brand-red" /> Pagamento somente via Pix</span>
       </div>
 
       <div id="ingressos" className="mt-10 grid scroll-mt-32 gap-6 md:grid-cols-3" role="radiogroup" aria-label="Escolha o ingresso">
@@ -104,7 +118,42 @@ export default function EventSales() {
 
       <div className="mt-12 grid gap-10 lg:grid-cols-[1.15fr_0.85fr]">
         <div id="comprar" className="card scroll-mt-32 !p-7 sm:!p-9">
-          {state === 'done' && result?.mode === 'registered' ? (
+          {state === 'done' && result?.mode === 'asaas' ? (
+            <div className="py-4 text-center">
+              {paidQr ? (<>
+                <BadgeCheck className="mx-auto text-emerald-600" size={56} />
+                <h2 className="mt-4 text-3xl font-black text-navy-950">Pagamento confirmado!</h2>
+                <p className="mt-2 text-slate-600">Este é seu QR de entrada. Apresente na porta do evento.</p>
+                <div className="mx-auto mt-7 w-fit rounded-[2rem] border-2 border-emerald-200 bg-white p-6 shadow-xl">
+                  <QRCodeSVG value={paidQr} size={208} />
+                  <p className="mt-3 break-all font-mono text-xs font-bold text-navy-950">{paidQr}</p>
+                </div>
+                <Link className="btn-primary mt-7" to={user ? '/minha-conta' : '/entrar'}>Ver minhas compras</Link>
+              </>) : (<>
+                <div className="relative mx-auto w-fit">
+                  <span className="absolute inset-0 animate-ping rounded-full bg-emerald-300/50" />
+                  <span className="relative flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500 text-white"><QrCode size={30} /></span>
+                </div>
+                <h2 className="mt-5 text-3xl font-black text-navy-950">Pague com Pix</h2>
+                <p className="mt-2 text-slate-600">{tier?.name} · {tier ? formatBRL(tier.price) : ''} · {event.title}</p>
+                {result.pix?.encodedImage
+                  ? <img alt="QR Code Pix" className="mx-auto mt-7 w-64 rounded-[2rem] border-2 border-slate-200 bg-white p-4 shadow-xl" src={`data:image/png;base64,${result.pix.encodedImage}`} />
+                  : result.pix?.payload && <div className="mx-auto mt-7 w-fit rounded-[2rem] border-2 border-slate-200 bg-white p-6 shadow-xl"><QRCodeSVG value={result.pix.payload} size={208} /></div>}
+                {result.pix?.payload && <>
+                  <p className="mx-auto mt-5 max-w-md break-all rounded-2xl bg-slate-100 px-4 py-3 font-mono text-[11px] text-slate-600">{result.pix.payload}</p>
+                  <button type="button" className="btn-primary btn-buy mx-auto mt-4" onClick={async () => { await navigator.clipboard.writeText(result.pix!.payload); setCopied(true) }}>
+                    <Copy size={17} /> {copied ? 'Código copiado!' : 'Copiar código Pix'}
+                  </button>
+                </>}
+                <p className="mt-7 flex items-center justify-center gap-2 font-bold text-emerald-700">
+                  <Loader2 size={19} className="animate-spin" /> Aguardando pagamento… confirma sozinho aqui
+                </p>
+                <div className="mx-auto mt-4 h-2 w-56 overflow-hidden rounded-full bg-slate-200">
+                  <div className="h-full w-1/2 animate-pulse rounded-full bg-emerald-500" />
+                </div>
+              </>)}
+            </div>
+          ) : state === 'done' && result?.mode === 'registered' ? (
             <div className="py-4 text-center">
               <BadgeCheck className="mx-auto text-emerald-600" size={52} />
               <h2 className="mt-5 text-2xl font-black text-navy-950">Cadastro salvo no banco</h2>
@@ -138,18 +187,13 @@ export default function EventSales() {
               <label className="flex cursor-pointer items-center gap-3 text-sm font-semibold text-navy-950">
                 <input type="checkbox" className="h-5 w-5 accent-[#d71920]" checked={form.foreigner} onChange={(e) => setForm((f) => ({ ...f, foreigner: e.target.checked }))} /> Sou estrangeiro (usar passaporte)
               </label>
-              <div><p className="text-sm font-bold text-navy-950">Forma de pagamento</p>
-                <div className="mt-2 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Forma de pagamento">
-                  {([['UNDEFINED', 'Pix ou cartão'], ['PIX', 'Pix'], ['CREDIT_CARD', 'Cartão']] as const).map(([v, label]) =>
-                    <button key={v} type="button" role="radio" aria-checked={form.billing === v} onClick={() => setForm((f) => ({ ...f, billing: v }))}
-                      className={`rounded-2xl border-2 px-3 py-3 text-sm font-bold transition ${form.billing === v ? 'border-brand-red bg-red-50 text-brand-red-dark' : 'border-slate-200 text-slate-600'}`}>{label}</button>)}
-                </div></div>
+              <div className="rounded-2xl border-2 border-emerald-200 bg-emerald-50 px-4 py-3 text-center text-sm font-black text-emerald-800">Pagamento somente via Pix</div>
               {state === 'error' && <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm font-semibold text-brand-red-dark">{errorMsg}</p>}
               <button type="submit" disabled={state === 'sending' || !tier} className="btn-primary w-full !py-4 !text-base disabled:opacity-60">
                 {state === 'sending' ? <><Loader2 size={18} className="animate-spin" /> Salvando no banco...</> : <><Ticket size={18} /> {ticketsLive ? 'Comprar' : 'Cadastrar'} {tier?.name} · {tier ? formatBRL(tier.price) : ''}</>}
               </button>
               <p className="text-xs leading-5 text-slate-400">{ticketsLive
-                ? 'Você será redirecionado à fatura segura do Asaas. Após a confirmação, o QR fica no seu painel e chega por e-mail.'
+                ? 'Pague o Pix na próxima tela, sem sair do site. A confirmação é automática e seu QR de entrada aparece aqui.'
                 : 'Seu cadastro é salvo no banco da AIHB/SC como pendente. Nenhum pagamento é gerado nesta etapa.'}</p>
             </form>
           )}

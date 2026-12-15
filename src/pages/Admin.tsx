@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { Camera, CheckCircle2, Pencil, Plus, Save, Search, Trash2, Users, XCircle } from 'lucide-react'
+import jsQR from 'jsqr'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import {
@@ -23,6 +24,7 @@ export default function Admin() {
   const [q, setQ] = useState('')
   const [code, setCode] = useState('')
   const [result, setResult] = useState('')
+  const [checkInfo, setCheckInfo] = useState<any>(null)
   const [scanning, setScanning] = useState(false)
   const video = useRef<HTMLVideoElement>(null)
   const streamRef = useRef<MediaStream | null>(null)
@@ -57,11 +59,8 @@ export default function Admin() {
     if (error) setResult(error.message)
     else {
       const d = data as any
-      setResult(d.ok
-        ? `✅ Entrada liberada: ${d.name}${d.companion_name ? ' + ' + d.companion_name : ''} · ${d.ticket || ''} · ${d.event || ''}`
-        : d.reason === 'already_used' ? `⚠️ QR já usado por ${d.name}.`
-        : d.reason === 'not_paid' ? `⚠️ ${d.name} ainda não pagou (${d.status}).`
-        : '⚠️ QR não encontrado.')
+      setCheckInfo(d)
+      setResult(d.ok ? '✅ Entrada liberada' : d.reason === 'already_used' ? '⚠️ QR já usado — entrada negada' : d.reason === 'not_paid' ? '⚠️ Pagamento não confirmado — entrada negada' : '⚠️ QR não encontrado')
     }
     load()
   }
@@ -72,14 +71,21 @@ export default function Admin() {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
       streamRef.current = stream
       if (video.current) { video.current.srcObject = stream; await video.current.play() }
-      const BD = (window as any).BarcodeDetector
-      if (!BD) { setResult('Câmera aberta; leitor QR não suportado neste navegador, digite o código.'); return }
-      const det = new BD({ formats: ['qr_code'] })
-      const tick = async () => {
+      const canvas = document.createElement('canvas')
+      const tick = () => {
         if (!video.current || !streamRef.current) return
-        const codes = await det.detect(video.current).catch(() => [])
-        if (codes[0]) { stream.getTracks().forEach((t) => t.stop()); streamRef.current = null; setScanning(false); checkin(codes[0].rawValue) }
-        else requestAnimationFrame(tick)
+        const v = video.current
+        if (v.videoWidth) {
+          canvas.width = v.videoWidth; canvas.height = v.videoHeight
+          const ctx = canvas.getContext('2d')
+          if (ctx) {
+            ctx.drawImage(v, 0, 0)
+            const img = ctx.getImageData(0, 0, canvas.width, canvas.height)
+            const found = jsQR(img.data, img.width, img.height)
+            if (found?.data) { stream.getTracks().forEach((t) => t.stop()); streamRef.current = null; setScanning(false); checkin(found.data); return }
+          }
+        }
+        requestAnimationFrame(tick)
       }
       tick()
     } catch { setScanning(false); setResult('Sem permissão de câmera; digite o código.') }
@@ -187,6 +193,19 @@ export default function Admin() {
       </div>
     </div>
     {result && <p className="mt-6 rounded-3xl bg-white p-4 font-semibold text-navy-950 shadow-sm">{result}</p>}
+    {checkInfo?.name && <article className={`mt-4 rounded-[2rem] border-2 p-6 ${checkInfo.ok ? 'border-emerald-300 bg-emerald-50' : 'border-amber-300 bg-amber-50'}`}>
+      <h3 className="text-2xl font-black text-navy-950">{checkInfo.name}{checkInfo.companion_name ? ` + ${checkInfo.companion_name}` : ''}</h3>
+      <dl className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
+        <div><dt className="font-bold text-slate-500">Evento</dt><dd className="font-semibold">{checkInfo.event} · {checkInfo.event_starts_at ? formatDateTime(checkInfo.event_starts_at) : ''} · {checkInfo.venue}</dd></div>
+        <div><dt className="font-bold text-slate-500">Ingresso</dt><dd className="font-semibold">{checkInfo.ticket} · {checkInfo.admits} pessoa(s){checkInfo.amount != null ? ` · ${formatBRL(Number(checkInfo.amount))}` : ''}</dd></div>
+        <div><dt className="font-bold text-slate-500">E-mail / WhatsApp</dt><dd className="font-semibold">{checkInfo.email} · {checkInfo.phone || 'sem telefone'}</dd></div>
+        <div><dt className="font-bold text-slate-500">Documento</dt><dd className="font-semibold">{checkInfo.cpf ? `CPF ${checkInfo.cpf}` : checkInfo.passport ? `Passaporte ${checkInfo.passport}` : 'não informado'}</dd></div>
+        <div><dt className="font-bold text-slate-500">Pagamento</dt><dd className="font-semibold">{String(checkInfo.status).toUpperCase()} · compra {checkInfo.created_at ? formatDateTime(checkInfo.created_at) : ''}</dd></div>
+        <div><dt className="font-bold text-slate-500">Check-in</dt><dd className="font-semibold">{checkInfo.checked_at ? formatDateTime(checkInfo.checked_at) : 'ainda não'}</dd></div>
+        {!!checkInfo.perks?.length && <div><dt className="font-bold text-slate-500">Benefícios</dt><dd className="font-semibold">{checkInfo.perks.join(' · ')}</dd></div>}
+        <div><dt className="font-bold text-slate-500">QR</dt><dd className="break-all font-mono text-xs font-semibold">{checkInfo.qr_code}</dd></div>
+      </dl>
+    </article>}
 
     {tab === 'guests' && <>
       <div className="card mt-8"><h2 className="font-black">Validar entrada na porta (QR)</h2>
