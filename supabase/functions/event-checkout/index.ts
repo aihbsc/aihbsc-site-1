@@ -51,7 +51,7 @@ Deno.serve(async (req) => {
   const cust = await custRes.json().catch(() => null)
   if (!custRes.ok || !cust?.id) { await release(); return json({ error: 'Não foi possível criar o cliente no gateway.' }, 502) }
 
-  const billing = ['PIX', 'CREDIT_CARD', 'UNDEFINED'].includes(b.billing) ? b.billing : 'UNDEFINED'
+  const billing = 'PIX' // AIHB/SC: somente Pix
   const payRes = await fetch(`${base}/payments`, {
     method: 'POST', headers,
     body: JSON.stringify({
@@ -71,5 +71,15 @@ Deno.serve(async (req) => {
   }).select().single()
   if (orderError) { await release(); return json({ error: 'Cobrança gerada, mas o pedido não foi salvo. Fale com a organização.' }, 500) }
 
-  return json({ invoiceUrl: pay.invoiceUrl, orderId: order?.id })
+  // QR Pix dentro do próprio site: imagem + código copia e cola.
+  const qrRes = await fetch(`${base}/payments/${pay.id}/pixQrCode`, { headers })
+  const qr = await qrRes.json().catch(() => null)
+  return json({
+    invoiceUrl: pay.invoiceUrl, orderId: order?.id, status: order?.status,
+    pix: qr?.payload ? {
+      payload: qr.payload,
+      encodedImage: qr.encodedImage ?? null,
+      expirationDate: qr.expirationDate ?? null,
+    } : null,
+  })
 })
