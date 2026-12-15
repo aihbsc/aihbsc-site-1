@@ -84,11 +84,11 @@ export default function Layout() {
         <div className="border-t border-white/10">
           <div className="container-x flex flex-col gap-2 py-5 text-xs text-white/45 sm:flex-row sm:items-center sm:justify-between">
             <span>© {new Date().getFullYear()} AIHB/SC — {site.shortName}.</span>
-            <a href="https://marcellus7.com" target="_blank" rel="noreferrer"
+            <a href="https://wagner.marcellus7.com/" target="_blank" rel="noreferrer"
               className="inline-flex items-center gap-2 font-semibold text-white/70 transition hover:text-white"
               aria-label="Developed by Wagner Marcellus — Marcellus7">
               Developed by
-              <img src={`${import.meta.env.BASE_URL}wagner-marcellus-logo.png`} alt="" className="h-7 w-7 rounded-full bg-white object-contain p-0.5" />
+              <img src="https://wagner.marcellus7.com/wp-content/uploads/2023/04/Wagner-Marcellus.png" alt="" className="h-7 w-7 rounded-full bg-white object-contain p-0.5" />
               <strong className="text-white">Wagner Marcellus</strong>
             </a>
             <span>Faith · Discipline · Creation</span>
