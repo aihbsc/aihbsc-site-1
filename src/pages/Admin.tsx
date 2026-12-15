@@ -17,9 +17,10 @@ const toLocalInput = (iso: string) => { const d = new Date(iso); return new Date
 export default function Admin() {
   const { user, profile, loading, profileLoading } = useAuth()
   const isAdmin = profile?.role === 'admin'
-  const [tab, setTab] = useState<'guests' | 'events'>('guests')
+  const [tab, setTab] = useState<'guests' | 'events' | 'contacts'>('guests')
   const [events, setEvents] = useState<EventWithTickets[]>([])
   const [orders, setOrders] = useState<EventOrder[]>([])
+  const [contacts, setContacts] = useState<any[]>([])
   const [eventFilter, setEventFilter] = useState('all')
   const [q, setQ] = useState('')
   const [code, setCode] = useState('')
@@ -45,6 +46,8 @@ export default function Admin() {
       supabase.from('event_orders').select('*,events(title,starts_at,venue),ticket_types(name,admits,perks)').order('created_at', { ascending: false }),
     ])
     setEvents(evs)
+    const ct = await supabase.from('contact_messages').select('*').order('created_at', { ascending: false })
+    setContacts(ct.data ?? [])
     if (ord.error) setResult(ord.error.message)
     setOrders(((ord.data ?? []) as EventOrder[]).map((o) => ({ ...o, amount: o.amount == null ? null : Number(o.amount) })))
   }
@@ -190,6 +193,7 @@ export default function Admin() {
       <div className="flex gap-2">
         <button className={tab === 'guests' ? 'btn-primary' : 'btn-dark'} onClick={() => setTab('guests')}><Users size={16} /> Cadastrados & check-in</button>
         <button className={tab === 'events' ? 'btn-primary' : 'btn-dark'} onClick={() => setTab('events')}><Plus size={16} /> Eventos</button>
+        <button className={tab === 'contacts' ? 'btn-primary' : 'btn-dark'} onClick={() => setTab('contacts')}>Contatos ({contacts.length})</button>
       </div>
     </div>
     {result && <p className="mt-6 rounded-3xl bg-white p-4 font-semibold text-navy-950 shadow-sm">{result}</p>}
@@ -252,6 +256,21 @@ export default function Admin() {
       </div>
     </>}
 
+    {tab === 'contacts' && <div className="mt-8 grid gap-4">
+      {contacts.length === 0 && <p className="card text-slate-600">Nenhuma mensagem de contato ainda.</p>}
+      {contacts.map((c) => <article key={c.id} className="card">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div><h3 className="text-lg font-black text-navy-950">{c.name}</h3>
+          <p className="text-sm text-slate-500">{c.subject} · {formatDateTime(c.created_at)}</p></div>
+          <div className="flex gap-2">
+            {c.phone && <a className="btn-primary !bg-emerald-600 !px-4 !py-2" target="_blank" rel="noreferrer" href={`https://wa.me/${String(c.phone).replace(/\D/g,'').replace(/^(?!55)/,'55')}?text=${encodeURIComponent('Olá '+c.name+', aqui é a AIHB/SC. Recebemos sua mensagem: '+c.subject)}`}>WhatsApp</a>}
+            <a className="btn-dark !px-4 !py-2" href={`mailto:${c.email}?subject=${encodeURIComponent('AIHB/SC — '+c.subject)}`}>E-mail</a>
+          </div>
+        </div>
+        <p className="mt-3 whitespace-pre-wrap leading-7 text-slate-700">{c.message}</p>
+        <p className="mt-3 text-sm text-slate-500">{c.email}{c.phone ? ' · ' + c.phone : ''}</p>
+      </article>)}
+    </div>}
     {tab === 'events' && <>
       {!isAdmin && <p className="mt-8 rounded-3xl bg-amber-50 p-5 font-semibold text-amber-900">Você é da equipe (check-in). Criar/editar eventos é só para administradores.</p>}
       {isAdmin && <form onSubmit={saveEvent} className="card mt-8 space-y-5">

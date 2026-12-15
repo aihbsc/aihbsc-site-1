@@ -18,7 +18,7 @@ export default function Contact() {
     e.preventDefault()
     setState('sending')
     try {
-      const res = await sendContactMessage({ ...form, phone: form.phone?.trim() || undefined })
+      const res = await sendContactMessage({ ...form, phone: form.phone?.trim() })
       setMode(res.mode)
       setState('done')
     } catch {
@@ -77,8 +77,8 @@ export default function Contact() {
                   </label>
                 </div>
                 <div className="grid gap-5 sm:grid-cols-2">
-                  <label className="block text-sm font-bold text-navy-950">Telefone / WhatsApp <span className="font-normal text-slate-400">(opcional)</span>
-                    <input maxLength={30} className="input mt-2 font-normal" value={form.phone} onChange={set('phone')} placeholder="(48) 90000-0000" autoComplete="tel" />
+                  <label className="block text-sm font-bold text-navy-950">WhatsApp *
+                    <input required minLength={10} value={form.phone} onChange={set('phone')} placeholder="(48) 90000-0000" autoComplete="tel" />
                   </label>
                   <label className="block text-sm font-bold text-navy-950">Idioma preferido
                     <select className="input mt-2 font-normal" value={form.language} onChange={set('language')}>
