@@ -18,7 +18,7 @@ import { AuthProvider } from './lib/auth'
 // Links antigos com #/rota são convertidos para /rota abaixo.
 class ErrorBoundary extends Component<{children:ReactNode},{err:string}>{
   state={err:''}
-  static getDerivedStateFromError(e:Error){return{err:(e.stack||e.message).slice(0,600)}}
+  static getDerivedStateFromError(e:Error){return{err:e.message}}
   render(){ if(this.state.err) return <section className="container-x py-32 text-center">
     <h1 className="text-3xl font-black">Algo deu errado</h1>
     <p className="mt-3 text-slate-500">{this.state.err}</p>
