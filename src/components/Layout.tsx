@@ -88,7 +88,7 @@ export default function Layout() {
               className="inline-flex items-center gap-2 font-semibold text-white/70 transition hover:text-white"
               aria-label="Developed by Wagner Marcellus — Marcellus7">
               Developed by
-              <img src="https://wagner.marcellus7.com/wp-content/uploads/2023/04/Wagner-Marcellus.png" alt="" className="h-7 w-7 rounded-full bg-white object-contain p-0.5" />
+              <img src="https://wagner.marcellus7.com/wp-content/uploads/2023/04/Wagner-Marcellus.png" alt="" className="h-12 w-auto object-contain" />
               <strong className="text-white">Wagner Marcellus</strong>
             </a>
             <span>Faith · Discipline · Creation</span>
