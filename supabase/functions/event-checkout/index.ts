@@ -72,8 +72,12 @@ Deno.serve(async (req) => {
   if (orderError) { await release(); return json({ error: 'Cobrança gerada, mas o pedido não foi salvo. Fale com a organização.' }, 500) }
 
   // QR Pix dentro do próprio site: imagem + código copia e cola.
-  const qrRes = await fetch(`${base}/payments/${pay.id}/pixQrCode`, { headers })
-  const qr = await qrRes.json().catch(() => null)
+  let qr: any = null
+  for (let i = 0; i < 5 && !qr?.payload; i++) {
+    const qrRes = await fetch(`${base}/payments/${pay.id}/pixQrCode`, { headers })
+    qr = await qrRes.json().catch(() => null)
+    if (!qr?.payload) await new Promise((r) => setTimeout(r, 1200))
+  }
   return json({
     invoiceUrl: pay.invoiceUrl, orderId: order?.id, status: order?.status,
     pix: qr?.payload ? {
