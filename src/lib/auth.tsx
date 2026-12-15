@@ -14,8 +14,8 @@ export function AuthProvider({children}:{children:ReactNode}){
   const params=new URLSearchParams(location.search)
   const returning=params.has('code')||params.has('error')||params.has('error_description')
   const finish=(s:Session|null)=>{setSession(s);setLoading(false)
-   if(returning&&s)history.replaceState(null,'',`${location.pathname}#/minha-conta`)
-   else if(params.has('error')||params.has('error_description'))history.replaceState(null,'',`${location.pathname}#/entrar`)}
+   if(returning&&s)history.replaceState(null,'','/minha-conta')
+   else if(params.has('error')||params.has('error_description'))history.replaceState(null,'','/entrar')}
   supabase.auth.getSession().then(({data})=>finish(data.session))
   const {data}=supabase.auth.onAuthStateChange((_e,s)=>finish(s)); return ()=>data.subscription.unsubscribe()},[])
  useEffect(()=>{ if(!supabase||!session?.user){setProfile(null);setProfileLoading(false);return}
