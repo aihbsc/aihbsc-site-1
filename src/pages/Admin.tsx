@@ -239,7 +239,13 @@ export default function Admin() {
               <p className="text-xs text-slate-400">{o.events?.title || ''} · cadastro {formatDateTime(o.created_at)}</p></div>
             <span className={`rounded-full px-3 py-1 text-xs font-bold ${o.checked_at ? 'bg-emerald-100 text-emerald-800' : o.status === 'pago' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
               {o.checked_at ? 'DENTRO' : o.status.toUpperCase()}</span>
-            {o.status === 'pago' && !o.checked_at && <button className="btn-primary !px-4 !py-2" onClick={() => checkin(o.qr_code)}>Check-in</button>}
+            <div className="flex flex-wrap gap-2">
+              {o.phone && <a className="btn-dark !px-4 !py-2" target="_blank" rel="noreferrer" href={`https://wa.me/${o.phone.replace(/\D/g,'')}`}>WhatsApp</a>}
+              <a className="btn-dark !px-4 !py-2" href={`mailto:${o.email}`}>E-mail</a>
+              <button className="btn-dark !px-4 !py-2" onClick={() => navigator.clipboard.writeText(o.qr_code)}>Copiar QR</button>
+              {o.status === 'pago' && !o.checked_at && <button className="btn-primary !px-4 !py-2" onClick={() => checkin(o.qr_code)}>Check-in</button>}
+              {o.checked_at && <span className="rounded-full bg-emerald-100 px-4 py-2 text-sm font-bold text-emerald-800">Dentro ✓</span>}
+            </div>
           </div>)}
           {!filtered.length && <p className="py-6 text-slate-500">Nenhum cadastrado encontrado.</p>}
         </div>

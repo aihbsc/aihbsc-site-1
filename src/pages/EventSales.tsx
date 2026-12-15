@@ -50,8 +50,8 @@ export default function EventSales() {
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
     if (!event || !tier) return
-    if (!form.foreigner && onlyDigits(form.cpf).length !== 11) {
-      setErrorMsg('Informe um CPF válido (11 dígitos) ou marque “Sou estrangeiro”.'); setState('error'); return
+    if (onlyDigits(form.cpf).length !== 11) {
+      setErrorMsg('Informe um CPF válido (11 dígitos). O Pix exige CPF do comprador.'); setState('error'); return
     }
     if (tier.admits > 1 && form.companion.trim().length < 2) {
       setErrorMsg('Informe o nome da segunda pessoa (ingresso Casal).'); setState('error'); return
@@ -60,7 +60,7 @@ export default function EventSales() {
     try {
       const res = await startTicketCheckout({
         event_id: event.id, ticket_type_id: tier.id, name: form.name.trim(), email: form.email.trim(),
-        phone: form.phone.trim(), cpf: form.foreigner ? undefined : onlyDigits(form.cpf),
+        phone: form.phone.trim(), cpf: onlyDigits(form.cpf),
         passport: form.foreigner ? form.passport.trim() : undefined,
         companion_name: tier.admits > 1 ? form.companion.trim() : undefined,
         foreigner: form.foreigner, billing: form.billing,
@@ -180,12 +180,11 @@ export default function EventSales() {
                 <input required minLength={2} maxLength={120} className="input mt-2 font-normal" value={form.companion} onChange={set('companion')} placeholder="Nome do acompanhante" /></label>}
               <div className="grid gap-5 sm:grid-cols-2">
                 <label className="block text-sm font-bold text-navy-950">WhatsApp *<input required maxLength={30} className="input mt-2 font-normal" value={form.phone} onChange={set('phone')} placeholder="(48) 90000-0000" autoComplete="tel" /></label>
-                {form.foreigner
-                  ? <label className="block text-sm font-bold text-navy-950">Passaporte *<input required maxLength={30} className="input mt-2 font-normal" value={form.passport} onChange={set('passport')} placeholder="Nº do passaporte" /></label>
-                  : <label className="block text-sm font-bold text-navy-950">CPF *<input required inputMode="numeric" maxLength={14} className="input mt-2 font-normal" value={form.cpf} onChange={(e) => setForm((f) => ({ ...f, cpf: maskCpf(e.target.value) }))} placeholder="000.000.000-00" autoComplete="off" /></label>}
+                <label className="block text-sm font-bold text-navy-950">CPF * (exigido pelo Pix)<input required inputMode="numeric" maxLength={14} className="input mt-2 font-normal" value={form.cpf} onChange={(e) => setForm((f) => ({ ...f, cpf: maskCpf(e.target.value) }))} placeholder="000.000.000-00" autoComplete="off" /></label>
               </div>
+              {form.foreigner && <label className="block text-sm font-bold text-navy-950">Passaporte<input maxLength={30} className="input mt-2 font-normal" value={form.passport} onChange={set('passport')} placeholder="Nº do passaporte (opcional)" /></label>}
               <label className="flex cursor-pointer items-center gap-3 text-sm font-semibold text-navy-950">
-                <input type="checkbox" className="h-5 w-5 accent-[#d71920]" checked={form.foreigner} onChange={(e) => setForm((f) => ({ ...f, foreigner: e.target.checked }))} /> Sou estrangeiro (usar passaporte)
+                <input type="checkbox" className="h-5 w-5 accent-[#d71920]" checked={form.foreigner} onChange={(e) => setForm((f) => ({ ...f, foreigner: e.target.checked }))} /> Sou estrangeiro (informar passaporte também)
               </label>
               <div className="rounded-2xl border-2 border-emerald-200 bg-emerald-50 px-4 py-3 text-center text-sm font-black text-emerald-800">Pagamento somente via Pix</div>
               {state === 'error' && <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm font-semibold text-brand-red-dark">{errorMsg}</p>}
