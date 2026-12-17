@@ -1,10 +1,9 @@
-// AIHB/SC — checkout com modo trocável no admin (payment_settings.payment_mode).
-// 'asaas': usa dados Asaas cadastrados (asaas_api_key; fallback secret ASAAS_API_KEY),
-//          cria cliente + cobrança Pix no Asaas, webhook confirma sozinho.
-// 'pix_manual': Pix direto na chave da associação, comprovante no WhatsApp,
-//          associação confirma no admin (confirm_event_order_payment -> 'pago').
-// Mesmo fluxo de compra; muda só as informações de pagamento.
-// Sem configuração do modo ativo: 503 honesto, nada cobrado, nenhum pedido criado.
+// AIHB/SC — checkout com switcher no admin (payment_settings.payment_mode).
+// PADRÃO ATIVO: 'asaas' — Pix automático antigo, secrets ASAAS_API_KEY/
+// ASAAS_WEBHOOK_TOKEN já cadastrados no servidor (prioridade sobre o banco).
+// Switcher só alterna: desativar a API ativa 'pix_manual' (Pix direto +
+// comprovante WhatsApp + confirmação no admin); desativar o Pix manual
+// ativa a API. Nunca apaga dados. Mesmo fluxo de compra nos dois modos.
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 
 const cors = {
@@ -31,9 +30,8 @@ Deno.serve(async (req) => {
     .select('payment_mode,asaas_api_key,pix_key,pix_key_type,pix_receiver_name,whatsapp_number')
     .eq('id', 1).single()
   if (settingsError) return json({ error: 'Configurações de pagamento indisponíveis. Fale com a organização.' }, 503)
-  const mode = settings?.payment_mode === 'asaas' ? 'asaas' : 'pix_manual'
+  const mode = settings?.payment_mode === 'pix_manual' ? 'pix_manual' : 'asaas'
 
-  // Valida evento/ingresso ANTES de reservar ou cobrar (teste sem cobrança real).
   const { data: ev } = await sb.from('events').select('*').eq('id', b.event_id).eq('status', 'published').single()
   if (!ev) return json({ error: 'Evento indisponível.' }, 400)
   const { data: t } = await sb.from('ticket_types').select('*')
@@ -78,10 +76,10 @@ Deno.serve(async (req) => {
     })
   }
 
-  // mode === 'asaas'
-  const key = String(settings?.asaas_api_key ?? '').replace(/\s+/g, '') ||
-    (Deno.env.get('ASAAS_API_KEY') ?? '').replace(/\s+/g, '')
-  if (!key) return json({ error: 'awaiting_gateway', message: 'Pagamento Asaas em ativação: cadastre a chave no admin. Nenhuma cobrança foi gerada.' }, 503)
+  // Asaas antigo: secret do servidor primeiro (exatamente como antes).
+  const key = (Deno.env.get('ASAAS_API_KEY') ?? '').replace(/\s+/g, '') ||
+    String(settings?.asaas_api_key ?? '').replace(/\s+/g, '')
+  if (!key) return json({ error: 'awaiting_gateway', message: 'Pagamento em ativação. Nenhuma cobrança foi gerada.' }, 503)
   const base = key.startsWith('$aact_hmlg_') ? 'https://api-sandbox.asaas.com/v3' : 'https://api.asaas.com/v3'
   const headers = { 'Content-Type': 'application/json', access_token: key, 'User-Agent': 'AIHBSC-Site/1.0' }
 
