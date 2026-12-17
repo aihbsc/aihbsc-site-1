@@ -1,8 +1,9 @@
-// AIHB/SC — configurações de pagamento com modo trocável no admin.
-// payment_mode: 'asaas' (automático, dados Asaas cadastrados) ou
-//               'pix_manual' (Pix direto + comprovante WhatsApp + confirmação).
-// GET: devolve modo + estado/dica (nunca segredo inteiro).
-// POST: salva modo e/ou campos; trocar de modo NÃO apaga o outro modo.
+// AIHB/SC — configurações de pagamento com switcher no admin.
+// PADRÃO ATIVO: 'asaas' (API antiga, secrets ASAAS_API_KEY/ASAAS_WEBHOOK_TOKEN
+// já cadastrados no servidor). Switcher só alterna: desativar a API ativa o
+// Pix manual; desativar o Pix manual ativa a API. Nunca apaga dados.
+// GET: modo + estado/dica mascarada (Asaas via servidor quando secret existe).
+// POST: salva modo e/ou campos do Pix manual; Asaas continua via secrets.
 // Somente admin autenticado. Migrations 0008 + 0010 + 0011 aplicadas.
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 
@@ -23,19 +24,12 @@ const state = (v: string | null | undefined) => ({
   configured: !!String(v ?? '').trim(),
   hint: hint(v),
 })
-const onlyDigits = (v: unknown) => String(v ?? '').replace(/\D/g, '')
-
-async function testAsaas(key: string) {
-  const base = key.startsWith('$aact_hmlg_') ? 'https://api-sandbox.asaas.com/v3' : 'https://api.asaas.com/v3'
-  try {
-    const r = await fetch(`${base}/myAccount`, {
-      headers: { access_token: key, 'User-Agent': 'AIHBSC-Site/1.0' },
-    })
-    return r.ok ? 'chave válida ✓' : `chave recusada pelo Asaas (${r.status})`
-  } catch {
-    return 'não foi possível testar agora'
-  }
+const serverState = (envValue: string | undefined, saved: string | null | undefined) => {
+  const env = String(envValue ?? '').replace(/\s+/g, '')
+  if (env) return { configured: true, hint: `${hint(env)} (servidor)`, source: 'server' }
+  return { ...state(saved), source: saved ? 'admin' : null }
 }
+const onlyDigits = (v: unknown) => String(v ?? '').replace(/\D/g, '')
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
@@ -58,9 +52,9 @@ Deno.serve(async (req) => {
   }
   const present = (s: any) => ({
     ok: true,
-    payment_mode: s.payment_mode === 'asaas' ? 'asaas' : 'pix_manual',
-    asaas_api_key: state(s.asaas_api_key),
-    asaas_webhook_token: state(s.asaas_webhook_token),
+    payment_mode: s.payment_mode === 'pix_manual' ? 'pix_manual' : 'asaas',
+    asaas_api_key: serverState(Deno.env.get('ASAAS_API_KEY'), s.asaas_api_key),
+    asaas_webhook_token: serverState(Deno.env.get('ASAAS_WEBHOOK_TOKEN'), s.asaas_webhook_token),
     pix_key: state(s.pix_key),
     pix_key_type: s.pix_key_type ?? 'aleatoria',
     pix_receiver_name: { ...state(s.pix_receiver_name), value: s.pix_receiver_name ?? '' },
@@ -101,11 +95,7 @@ Deno.serve(async (req) => {
     for (const field of changed) {
       await sb.from('payment_settings_audit').insert({ field, action: 'updated', actor: user.id })
     }
-    const out: any = present(await readSettings())
-    if (changed.includes('asaas_api_key') && patch.asaas_api_key) {
-      out.asaas_test = await testAsaas(String(patch.asaas_api_key))
-    }
-    return json(out)
+    return json(present(await readSettings()))
   } catch (e) {
     return json({ error: e instanceof Error ? e.message : 'Erro inesperado.' }, 500)
   }
