@@ -25,6 +25,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.ref_name }}
+          fetch-depth: 0
       - name: Patch bundle (admin toggle + checkout por modo)
         run: |
           python3 - <<'PY'
@@ -36,6 +37,11 @@ jobs:
           p = pathlib.Path('dist/assets') / m.group(1)
           s = p.read_text(encoding='utf-8')
           orig = s
+          if s.count('Modo de pagamento ativo') > 1:
+              # reparo 2026-12-17: run anterior reaplicou patches ja aplicados
+              import subprocess
+              s = subprocess.check_output(['git', 'show', f'147ca24:dist/assets/{m.group(1)}']).decode('utf-8')
+              print('bundle restaurado de 147ca24 (patch duplicado)')
           R = [
             # checkout: respeitar mode devolvido pela Edge Function
             ("return{mode:`asaas`,invoiceUrl:r.invoiceUrl,orderId:r.orderId,pix:r.pix??null}",
@@ -68,12 +74,12 @@ jobs:
             ("l.foreigner&&(0,X.jsxs)(`label`,{className:`block text-sm font-bold text-navy-950`,children:[`Passaporte`,(0,X.jsx)(`input`,{maxLength:30,className:`input mt-2 font-normal`,value:l.passport,onChange:T(`passport`),placeholder:`Nº do passaporte (opcional)`})]}),(0,X.jsxs)(`label`,{className:`flex cursor-pointer items-center gap-3 text-sm font-semibold text-navy-950`,children:[(0,X.jsx)(`input`,{type:`checkbox`,className:`h-5 w-5 accent-[#d71920]`,checked:l.foreigner,onChange:e=>u(t=>({...t,foreigner:e.target.checked}))}),` Sou estrangeiro (informar passaporte também)`]})",              "null/*sem-estrangeiro*/"),
           ]
           for old, new in R:
-              if old in s:
+              if new in s:
+                  print('ja aplicado:', old[:60])
+              elif old in s:
                   assert s.count(old) == 1, f'ancora nao unica: {old[:60]}'
                   s = s.replace(old, new)
                   print('patched:', old[:60])
-              elif new in s:
-                  print('ja aplicado:', old[:60])
               else:
                   sys.exit(f'ancora nao encontrada: {old[:80]}')
           if s != orig:
