@@ -1,30 +1,26 @@
-// AIHB/SC — webhook Asaas: pagamento confirmado -> pedido pago +
-// e-mail com QR via Resend (se configurado). Painéis leem do banco.
+// AIHB/SC — webhook Asaas: PAYMENT_CONFIRMED/RECEIVED -> pedido 'pago'.
+// Token: payment_settings.asaas_webhook_token (cadastrado no admin),
+// fallback secret ASAAS_WEBHOOK_TOKEN. Sem token cadastrado, aceita e registra
+// (configurar o token no admin + no Asaas para travar).
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 
 Deno.serve(async (req) => {
-  const wt = Deno.env.get('ASAAS_WEBHOOK_TOKEN')
-  if (wt && req.headers.get('asaas-access-token') !== wt) return Response.json({ error: 'unauthorized' }, { status: 401 })
-  const b = await req.json().catch(() => null)
-  if (b && ['PAYMENT_CONFIRMED', 'PAYMENT_RECEIVED'].includes(b.event) && b.payment?.id) {
-    const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
-    const { data: o } = await sb.from('event_orders')
-      .update({ status: 'pago', updated_at: new Date().toISOString() })
-      .eq('asaas_id', b.payment.id)
-      .select('*,events(title),ticket_types(name)').single()
-    const rk = Deno.env.get('RESEND_API_KEY')
-    if (rk && o) {
-      await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${rk}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          from: Deno.env.get('EMAIL_FROM') || 'AIHB/SC <avisos@aihbsc.org>',
-          to: o.email,
-          subject: `Seu ingresso — ${o.events?.title || 'Evento AIHB/SC'}`,
-          html: `<p>Olá ${o.name}, pagamento confirmado (${o.ticket_types?.name || 'ingresso'}).</p><p>Apresente este código (QR) na entrada: <b>${o.qr_code}</b></p><p>Ele também fica salvo no seu painel em aihbsc.org.</p>`,
-        }),
-      }).catch(() => null)
-    }
+  const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
+  let token = ''
+  try {
+    const { data } = await sb.from('payment_settings')
+      .select('asaas_webhook_token').eq('id', 1).single()
+    token = String(data?.asaas_webhook_token ?? '').trim()
+  } catch { /* fallback abaixo */ }
+  if (!token) token = (Deno.env.get('ASAAS_WEBHOOK_TOKEN') ?? '').trim()
+  if (token && req.headers.get('asaas-access-token') !== token) {
+    return new Response('unauthorized', { status: 401 })
   }
-  return Response.json({ ok: true })
+  const body = await req.json().catch(() => null)
+  const event = body?.event
+  const payId = body?.payment?.id
+  if (payId && (event === 'PAYMENT_CONFIRMED' || event === 'PAYMENT_RECEIVED')) {
+    await sb.from('event_orders').update({ status: 'pago' }).eq('asaas_id', payId).neq('status', 'pago')
+  }
+  return new Response(JSON.stringify({ ok: true }), { headers: { 'Content-Type': 'application/json' } })
 })

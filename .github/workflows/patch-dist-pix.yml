@@ -1,45 +1,96 @@
-name: Patch dist Pix direto
+name: Patch dist payment mode (Asaas / Pix manual)
+
+# src/ esta defasado em relacao ao dist publicado: nao rebuildar.
+# Este workflow aplica, de forma idempotente, o toggle de modo de pagamento
+# no bundle que dist/index.html referencia:
+# - Admin: card "Modo de pagamento ativo" (Asaas / Pix manual + WhatsApp),
+#   cards WhatsApp/recebedor, botao Confirmar pagamento (Pix manual).
+# - Checkout: mesmo fluxo; Asaas = QR/invoice automaticos; Pix manual =
+#   chave Pix + botao Enviar comprovante no WhatsApp + confirmacao manual.
 on:
   workflow_dispatch:
+  push:
+    branches: [main, feat/payment-mode-asaas-pix]
+    paths:
+      - 'dist/**'
+      - '.github/workflows/patch-dist-pix.yml'
+
 permissions:
   contents: write
+
 jobs:
   patch:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Patch live bundle (src/dist diverged; keep live features)
+        with:
+          ref: ${{ github.ref_name }}
+      - name: Patch bundle (admin toggle + checkout por modo)
         run: |
           python3 - <<'PY'
-          import pathlib, sys
-          p = pathlib.Path('dist/assets/index-CLv5UsJ8.js')
+          import pathlib, re, sys
+          index = pathlib.Path('dist/index.html').read_text(encoding='utf-8')
+          m = re.search(r'assets/(index-[^"\']+\.js)', index)
+          if not m:
+              sys.exit('bundle nao encontrado em dist/index.html')
+          p = pathlib.Path('dist/assets') / m.group(1)
           s = p.read_text(encoding='utf-8')
+          orig = s
           R = [
-           ("`https://zvedeopanfdammenwqnc.supabase.co/functions/v1/event-webhook`", "`https://wa.me/5548998431666`"),
-           ("`Webhook do Asaas`", "`Pix direto da associação (sem Asaas)`"),
-           ("`Cole esta URL no Asaas em Integrações → Webhooks (eventos PAYMENT_CONFIRMED e PAYMENT_RECEIVED).`", "`Comprador paga Pix na chave da associação, envia o comprovante neste WhatsApp e a associação confirma nome/recebimento no admin para liberar o ingresso.`"),
-           ("{asaas_api_key:``,asaas_webhook_token:``,pix_key:``,pix_key_type:`aleatoria`}", "{pix_key:``,pix_key_type:`aleatoria`,whatsapp_number:``}"),
-           ("[[`asaas_api_key`,`Chave API do Asaas`,`Cole a nova chave para substituir. Nunca mostramos a atual.`],[`asaas_webhook_token`,`Token do webhook Asaas`,`Mesmo token configurado no webhook do Asaas.`],[`pix_key`,`Chave Pix da conta`,`Vale para cobranças novas; pendentes não mudam.`]]", "[[`pix_key`,`Chave Pix da associação`,`Vale para pedidos novos; pendentes não mudam. Nunca mostramos a chave inteira aqui.`],[`whatsapp_number`,`WhatsApp do comprovante`,`Número que recebe o comprovante (DDI+DDD+número).`]]"),
-           ("`O Pix foi gerado, mas o QR não carregou aqui. Toque em Comprar de novo ou fale com a organização.`", "`A chave Pix não carregou aqui. Toque em Comprar de novo ou fale com a organização.`"),
-           ("`Pague o Pix na próxima tela, sem sair do site. A confirmação é automática e seu QR de entrada aparece aqui.`", "`Pague Pix direto na conta da associação na próxima tela, envie o comprovante no WhatsApp e aguarde a associação confirmar para liberar seu QR.`"),
-           ("b?`Código copiado!`:`Copiar código Pix`", "b?`Chave copiada!`:`Copiar chave Pix`"),
-           ("` Aguardando pagamento… confirma sozinho aqui`", "` Depois de pagar, envie o comprovante no WhatsApp da associação; ela confirma nome/recebimento e seu QR aparece aqui.`"),
-           ("children:[(0,X.jsx)(jr,{size:17}),` `,b?`Chave copiada!`:`Copiar chave Pix`]})]})", "children:[(0,X.jsx)(jr,{size:17}),` `,b?`Chave copiada!`:`Copiar chave Pix`]}),(0,X.jsx)(`a`,{className:`btn-primary btn-buy mx-auto mt-4`,href:p.invoiceUrl,target:`_blank`,rel:`noreferrer`,children:`Enviar comprovante no WhatsApp`})]})"),
-           ("(0,X.jsx)(`button`,{className:`btn-dark !px-4 !py-2`,onClick:()=>navigator.clipboard.writeText(e.qr_code),children:`Copiar QR`})", "e.status===`pendente`?(0,X.jsx)(`button`,{className:`btn-primary !px-4 !py-2`,onClick:async()=>{let n=prompt(`Nome de quem pagou (comprovante WhatsApp):`,e.name);if(n===null)return;let{data:t,error:r}=await Y.rpc(`confirm_event_order_payment`,{p_order:e.id,p_payer_name:n});alert(r?`Erro: ${r.message} (migration 0010 aplicada?)`:t?.ok?`Pagamento confirmado: ingresso liberado.`:`Não confirmado: ${t?.reason||t?.status||``}`);if(t?.ok)location.reload()},children:`Confirmar Pix recebido`}):(0,X.jsx)(`button`,{className:`btn-dark !px-4 !py-2`,onClick:()=>navigator.clipboard.writeText(e.qr_code),children:`Copiar QR`})"),
+            # checkout: respeitar mode devolvido pela Edge Function
+            ("return{mode:`asaas`,invoiceUrl:r.invoiceUrl,orderId:r.orderId,pix:r.pix??null}",
+             "return{mode:r.mode||`asaas`,invoiceUrl:r.invoiceUrl,orderId:r.orderId,pix:r.pix??null,whatsappUrl:r.whatsapp_url||null,pixKey:r.pix_key||null,pixReceiver:r.pix_receiver_name||null}"),
+            ("if(!r?.invoiceUrl)throw Error",
+             "if(!r?.invoiceUrl&&r?.mode!==`pix_manual`)throw Error"),
+            ("d===`done`&&p?.mode===`asaas`",
+             "d===`done`&&(p?.mode===`asaas`||p?.mode===`pix_manual`)"),
+            ("p?.mode!==`asaas`",
+             "(p?.mode!==`asaas`&&p?.mode!==`pix_manual`)"),
+            ("b?`Código copiado!`:`Copiar código Pix`",
+             "b?`Copiado!`:p.mode===`pix_manual`?`Copiar chave Pix`:`Copiar código Pix`"),
+            # checkout: texto de espera por modo + botao WhatsApp (Pix manual)
+            ("` Aguardando pagamento… confirma sozinho aqui`",
+             "p.mode===`pix_manual`?` Pague o Pix, envie o comprovante no WhatsApp e aguarde a confirmação da associação`:` Aguardando pagamento… confirma sozinho aqui`"),
+            ("(0,X.jsxs)(`p`,{className:`mt-7 flex items-center justify-center gap-2 font-bold text-emerald-700`",
+             "p.whatsappUrl&&(0,X.jsx)(`a`,{href:p.whatsappUrl,target:`_blank`,rel:`noreferrer`,className:`btn-primary mx-auto mt-4 flex w-fit !bg-emerald-600`,children:`Enviar comprovante no WhatsApp`}),(0,X.jsxs)(`p`,{className:`mt-7 flex items-center justify-center gap-2 font-bold text-emerald-700`"),
+            # admin: estado dos novos campos
+            ("{asaas_api_key:``,asaas_webhook_token:``,pix_key:``,pix_key_type:`aleatoria`}",
+             "{asaas_api_key:``,asaas_webhook_token:``,pix_key:``,pix_key_type:`aleatoria`,whatsapp_number:``,pix_receiver_name:``,payment_mode:``}"),
+            # admin: cards WhatsApp + recebedor (alem de Asaas/Pix existentes)
+            ("[`pix_key`,`Chave Pix da conta`,`Vale para cobranças novas; pendentes não mudam.`]",
+             "[`pix_key`,`Chave Pix da associação`,`Usada no modo Pix manual. Vale para cobranças novas; pendentes não mudam.`],[`pix_receiver_name`,`Nome do recebedor Pix`,`Nome que aparece para quem paga no modo Pix manual.`],[`whatsapp_number`,`WhatsApp de comprovante`,`Número com DDI+DDD que recebe o comprovante no modo Pix manual. Ex.: 5548998431666.`]"),
+            # admin: card do toggle de modo, antes do webhook
+            ("a===`settings`&&i&&(0,X.jsxs)(`div`,{className:`mt-8 grid gap-5`,children:[",
+             "a===`settings`&&i&&(0,X.jsxs)(`div`,{className:`mt-8 grid gap-5`,children:[(0,X.jsxs)(`div`,{className:`card`,children:[(0,X.jsx)(`h2`,{className:`text-xl font-black text-navy-950`,children:`Modo de pagamento ativo`}),(0,X.jsx)(`p`,{className:`mt-1 text-sm text-slate-500`,children:`Troque quando quiser. Asaas usa os dados cadastrados abaixo e confirma sozinho; Pix manual mostra a chave Pix e o botão de comprovante no WhatsApp, com confirmação manual aqui no admin. Os dados do modo inativo ficam salvos.`}),(0,X.jsxs)(`div`,{className:`mt-4 flex flex-wrap gap-3`,children:[(0,X.jsx)(`button`,{type:`button`,className:le?.payment_mode===`asaas`?`btn-primary`:`btn-dark`,onClick:()=>Ie(`payment_mode`,`asaas`),children:`Asaas (automático)`}),(0,X.jsx)(`button`,{type:`button`,className:le?.payment_mode!==`asaas`?`btn-primary`:`btn-dark`,onClick:()=>Ie(`payment_mode`,`pix_manual`),children:`Pix manual + WhatsApp`})]}),(0,X.jsx)(`p`,{className:`mt-3 text-sm font-bold text-emerald-700`,children:`Ativo agora: ${le?.payment_mode===`asaas`?`Asaas`:`Pix manual + WhatsApp`}`})]}),"),
+            # admin: confirmar pagamento manual em pedido pendente
+            ("e.status===`pago`&&!e.checked_at&&(0,X.jsx)(`button`,{className:`btn-primary shrink-0 whitespace-nowrap !px-3 !py-1.5 !text-xs`,onClick:()=>we(e.qr_code),children:`Check-in`})",
+             "e.status===`pendente`&&(0,X.jsx)(`button`,{className:`btn-primary !bg-emerald-600 !px-4 !py-2`,onClick:async()=>{let n=prompt(`Nome de quem pagou (conferido no WhatsApp/conta):`,e.name);if(n===null)return;let{data:t,error:r}=await Y.rpc(`confirm_event_order_payment`,{p_order:e.id,p_payer_name:n});r?C(`Erro ao confirmar: ${r.message}`):t?.ok?(C(`✅ Pagamento confirmado para ${e.name}.`),Ce()):C(`Não confirmou: ${t?.reason||`erro`}`)},children:`Confirmar pagamento`}),e.status===`pago`&&!e.checked_at&&(0,X.jsx)(`button`,{className:`btn-primary shrink-0 whitespace-nowrap !px-3 !py-1.5 !text-xs`,onClick:()=>we(e.qr_code),children:`Check-in`})"),
           ]
           for old, new in R:
-              c = s.count(old)
-              if c != 1:
-                  print('PATCH COUNT', c, old[:120]); sys.exit(1)
-              s = s.replace(old, new)
-          p.write_text(s, encoding='utf-8')
-          print('patched ok')
+              if old in s:
+                  assert s.count(old) == 1, f'ancora nao unica: {old[:60]}'
+                  s = s.replace(old, new)
+                  print('patched:', old[:60])
+              elif new in s:
+                  print('ja aplicado:', old[:60])
+              else:
+                  sys.exit(f'ancora nao encontrada: {old[:80]}')
+          if s != orig:
+              p.write_text(s, encoding='utf-8')
+              print('bundle atualizado:', p)
+          else:
+              print('sem mudancas')
           PY
-          node --check dist/assets/index-CLv5UsJ8.js
-      - name: Commit patched bundle
+      - name: Syntax check bundle
         run: |
-          git config user.name "Vetor"
-          git config user.email "vetor@aihbsc.org"
-          git add dist/assets/index-CLv5UsJ8.js
-          git diff --cached --quiet && echo "no changes" || git commit -m "[P0] AIHB dist: Pix direto + WhatsApp comprovante + confirmar Pix no admin, sem Asaas (Vetor)"
-          git push
+          f=$(grep -o 'assets/index-[^"]*\.js' dist/index.html | head -1)
+          echo "bundle: $f"
+          node --check "dist/$f"
+      - name: Commit bundle patched
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add dist
+          git diff --cached --quiet && echo 'nada a commitar' && exit 0
+          git commit -m 'Patch dist: toggle Asaas/Pix manual no admin + checkout por modo [skip ci]'
+          git push origin HEAD:${{ github.ref_name }}
