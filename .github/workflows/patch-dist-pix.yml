@@ -6,7 +6,7 @@ name: Patch dist payment mode (Asaas / Pix manual)
 # - Admin: card "Modo de pagamento ativo" (Asaas / Pix manual + WhatsApp),
 #   cards WhatsApp/recebedor, botao Confirmar pagamento (Pix manual).
 # - Checkout: mesmo fluxo; Asaas = QR/invoice automaticos; Pix manual =
-#   chave Pix + botao Enviar comprovante no WhatsApp + confirmacao manual.
+#   chave Pix + botao Enviar comprovante no WhatsApp + confirmacao manual.#   Sem opcao estrangeiro/passaporte; CPF continua obrigatorio.
 on:
   workflow_dispatch:
   push:
@@ -65,6 +65,7 @@ jobs:
             # admin: confirmar pagamento manual em pedido pendente
             ("e.status===`pago`&&!e.checked_at&&(0,X.jsx)(`button`,{className:`btn-primary shrink-0 whitespace-nowrap !px-3 !py-1.5 !text-xs`,onClick:()=>we(e.qr_code),children:`Check-in`})",
              "e.status===`pendente`&&(0,X.jsx)(`button`,{className:`btn-primary !bg-emerald-600 !px-4 !py-2`,onClick:async()=>{let n=prompt(`Nome de quem pagou (conferido no WhatsApp/conta):`,e.name);if(n===null)return;let{data:t,error:r}=await Y.rpc(`confirm_event_order_payment`,{p_order:e.id,p_payer_name:n});r?C(`Erro ao confirmar: ${r.message}`):t?.ok?(C(`✅ Pagamento confirmado para ${e.name}.`),Ce()):C(`Não confirmou: ${t?.reason||`erro`}`)},children:`Confirmar pagamento`}),e.status===`pago`&&!e.checked_at&&(0,X.jsx)(`button`,{className:`btn-primary shrink-0 whitespace-nowrap !px-3 !py-1.5 !text-xs`,onClick:()=>we(e.qr_code),children:`Check-in`})"),
+            ("l.foreigner&&(0,X.jsxs)(`label`,{className:`block text-sm font-bold text-navy-950`,children:[`Passaporte`,(0,X.jsx)(`input`,{maxLength:30,className:`input mt-2 font-normal`,value:l.passport,onChange:T(`passport`),placeholder:`Nº do passaporte (opcional)`})]}),(0,X.jsxs)(`label`,{className:`flex cursor-pointer items-center gap-3 text-sm font-semibold text-navy-950`,children:[(0,X.jsx)(`input`,{type:`checkbox`,className:`h-5 w-5 accent-[#d71920]`,checked:l.foreigner,onChange:e=>u(t=>({...t,foreigner:e.target.checked}))}),` Sou estrangeiro (informar passaporte também)`]})",              "null/*sem-estrangeiro*/"),
           ]
           for old, new in R:
               if old in s:
@@ -92,5 +93,5 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -f dist
           git diff --cached --quiet && echo 'nada a commitar' && exit 0
-          git commit -m 'Patch dist: toggle Asaas/Pix manual no admin + checkout por modo [skip ci]'
+          git commit -m 'Patch dist: toggle Asaas/Pix manual + checkout sem estrangeiro/passaporte [skip ci]'
           git push origin HEAD:${{ github.ref_name }}
