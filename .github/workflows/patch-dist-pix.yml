@@ -90,7 +90,7 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add dist
+          git add -f dist
           git diff --cached --quiet && echo 'nada a commitar' && exit 0
           git commit -m 'Patch dist: toggle Asaas/Pix manual no admin + checkout por modo [skip ci]'
           git push origin HEAD:${{ github.ref_name }}
