@@ -1,0 +1,45 @@
+name: Patch dist Pix direto
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Patch live bundle (src/dist diverged; keep live features)
+        run: |
+          python3 - <<'PY'
+          import pathlib, sys
+          p = pathlib.Path('dist/assets/index-CLv5UsJ8.js')
+          s = p.read_text(encoding='utf-8')
+          R = [
+           ("`https://zvedeopanfdammenwqnc.supabase.co/functions/v1/event-webhook`", "`https://wa.me/5548998431666`"),
+           ("`Webhook do Asaas`", "`Pix direto da associação (sem Asaas)`"),
+           ("`Cole esta URL no Asaas em Integrações → Webhooks (eventos PAYMENT_CONFIRMED e PAYMENT_RECEIVED).`", "`Comprador paga Pix na chave da associação, envia o comprovante neste WhatsApp e a associação confirma nome/recebimento no admin para liberar o ingresso.`"),
+           ("{asaas_api_key:``,asaas_webhook_token:``,pix_key:``,pix_key_type:`aleatoria`}", "{pix_key:``,pix_key_type:`aleatoria`,whatsapp_number:``}"),
+           ("[[`asaas_api_key`,`Chave API do Asaas`,`Cole a nova chave para substituir. Nunca mostramos a atual.`],[`asaas_webhook_token`,`Token do webhook Asaas`,`Mesmo token configurado no webhook do Asaas.`],[`pix_key`,`Chave Pix da conta`,`Vale para cobranças novas; pendentes não mudam.`]]", "[[`pix_key`,`Chave Pix da associação`,`Vale para pedidos novos; pendentes não mudam. Nunca mostramos a chave inteira aqui.`],[`whatsapp_number`,`WhatsApp do comprovante`,`Número que recebe o comprovante (DDI+DDD+número).`]]"),
+           ("`O Pix foi gerado, mas o QR não carregou aqui. Toque em Comprar de novo ou fale com a organização.`", "`A chave Pix não carregou aqui. Toque em Comprar de novo ou fale com a organização.`"),
+           ("`Pague o Pix na próxima tela, sem sair do site. A confirmação é automática e seu QR de entrada aparece aqui.`", "`Pague Pix direto na conta da associação na próxima tela, envie o comprovante no WhatsApp e aguarde a associação confirmar para liberar seu QR.`"),
+           ("b?`Código copiado!`:`Copiar código Pix`", "b?`Chave copiada!`:`Copiar chave Pix`"),
+           ("` Aguardando pagamento… confirma sozinho aqui`", "` Depois de pagar, envie o comprovante no WhatsApp da associação; ela confirma nome/recebimento e seu QR aparece aqui.`"),
+           ("children:[(0,X.jsx)(jr,{size:17}),` `,b?`Chave copiada!`:`Copiar chave Pix`]})]})", "children:[(0,X.jsx)(jr,{size:17}),` `,b?`Chave copiada!`:`Copiar chave Pix`]}),(0,X.jsx)(`a`,{className:`btn-primary btn-buy mx-auto mt-4`,href:p.invoiceUrl,target:`_blank`,rel:`noreferrer`,children:`Enviar comprovante no WhatsApp`})]})"),
+           ("(0,X.jsx)(`button`,{className:`btn-dark !px-4 !py-2`,onClick:()=>navigator.clipboard.writeText(e.qr_code),children:`Copiar QR`})", "e.status===`pendente`?(0,X.jsx)(`button`,{className:`btn-primary !px-4 !py-2`,onClick:async()=>{let n=prompt(`Nome de quem pagou (comprovante WhatsApp):`,e.name);if(n===null)return;let{data:t,error:r}=await Y.rpc(`confirm_event_order_payment`,{p_order:e.id,p_payer_name:n});alert(r?`Erro: ${r.message} (migration 0010 aplicada?)`:t?.ok?`Pagamento confirmado: ingresso liberado.`:`Não confirmado: ${t?.reason||t?.status||``}`);if(t?.ok)location.reload()},children:`Confirmar Pix recebido`}):(0,X.jsx)(`button`,{className:`btn-dark !px-4 !py-2`,onClick:()=>navigator.clipboard.writeText(e.qr_code),children:`Copiar QR`})"),
+          ]
+          for old, new in R:
+              c = s.count(old)
+              if c != 1:
+                  print('PATCH COUNT', c, old[:120]); sys.exit(1)
+              s = s.replace(old, new)
+          p.write_text(s, encoding='utf-8')
+          print('patched ok')
+          PY
+          node --check dist/assets/index-CLv5UsJ8.js
+      - name: Commit patched bundle
+        run: |
+          git config user.name "Vetor"
+          git config user.email "vetor@aihbsc.org"
+          git add dist/assets/index-CLv5UsJ8.js
+          git diff --cached --quiet && echo "no changes" || git commit -m "[P0] AIHB dist: Pix direto + WhatsApp comprovante + confirmar Pix no admin, sem Asaas (Vetor)"
+          git push
