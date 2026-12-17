@@ -7,10 +7,8 @@ export type CheckoutPayload = {
   name: string
   email: string
   phone: string
-  cpf?: string
-  passport?: string
+  cpf: string
   companion_name?: string
-  foreigner: boolean
   billing: 'PIX'
 }
 
@@ -51,7 +49,7 @@ export async function startTicketCheckout(
     p_email: payload.email,
     p_phone: payload.phone,
     p_cpf: payload.cpf ?? null,
-    p_passport: payload.passport ?? null,
+    p_passport: null,
     p_companion_name: payload.companion_name ?? null,
   })
   if (error) throw new Error(error.message)
