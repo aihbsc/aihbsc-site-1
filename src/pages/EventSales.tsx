@@ -19,7 +19,7 @@ export default function EventSales() {
   const [events, setEvents] = useState<EventWithTickets[]>([])
   const [loadError, setLoadError] = useState('')
   const [tierId, setTierId] = useState('')
-  const [form, setForm] = useState({ name: '', email: '', phone: '', cpf: '', passport: '', companion: '', foreigner: false, billing: 'PIX' as const })
+  const [form, setForm] = useState({ name: '', email: '', phone: '', cpf: '', companion: '', billing: 'PIX' as const })
   const [state, setState] = useState<'idle' | 'sending' | 'done' | 'error'>('idle')
   const [result, setResult] = useState<CheckoutResult | null>(null)
   const [errorMsg, setErrorMsg] = useState('')
@@ -62,9 +62,8 @@ export default function EventSales() {
       const res = await startTicketCheckout({
         event_id: event.id, ticket_type_id: tier.id, name: form.name.trim(), email: form.email.trim(),
         phone: form.phone.trim(), cpf: onlyDigits(form.cpf),
-        passport: form.foreigner ? form.passport.trim() : undefined,
         companion_name: tier.admits > 1 ? form.companion.trim() : undefined,
-        foreigner: form.foreigner, billing: form.billing,
+        billing: form.billing,
       }, tier)
       if (res.mode === 'asaas' && !res.pix?.payload) { setErrorMsg('O Pix foi gerado, mas o QR não carregou aqui. Toque em Comprar de novo ou fale com a organização.'); setState('error'); return }
       setResult(res); setState('done')
@@ -203,10 +202,6 @@ export default function EventSales() {
                 <label className="block text-sm font-bold text-navy-950">WhatsApp *<input required maxLength={30} className="input mt-2 font-normal" value={form.phone} onChange={set('phone')} placeholder="(48) 90000-0000" autoComplete="tel" /></label>
                 <label className="block text-sm font-bold text-navy-950">CPF * (exigido pelo Pix)<input required inputMode="numeric" maxLength={14} className="input mt-2 font-normal" value={form.cpf} onChange={(e) => setForm((f) => ({ ...f, cpf: maskCpf(e.target.value) }))} placeholder="000.000.000-00" autoComplete="off" /></label>
               </div>
-              {form.foreigner && <label className="block text-sm font-bold text-navy-950">Passaporte<input maxLength={30} className="input mt-2 font-normal" value={form.passport} onChange={set('passport')} placeholder="Nº do passaporte (opcional)" /></label>}
-              <label className="flex cursor-pointer items-center gap-3 text-sm font-semibold text-navy-950">
-                <input type="checkbox" className="h-5 w-5 accent-[#d71920]" checked={form.foreigner} onChange={(e) => setForm((f) => ({ ...f, foreigner: e.target.checked }))} /> Sou estrangeiro (informar passaporte também)
-              </label>
               <div className="rounded-2xl border-2 border-emerald-200 bg-emerald-50 px-4 py-3 text-center text-sm font-black text-emerald-800">Pagamento somente via Pix</div>
               {state === 'error' && <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm font-semibold text-brand-red-dark">{errorMsg}</p>}
               <button type="submit" disabled={state === 'sending' || !tier} className="btn-primary w-full !py-4 !text-base disabled:opacity-60">
