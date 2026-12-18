@@ -15,6 +15,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -22,11 +24,15 @@ jobs:
       - name: Preserve dist extras and env
         run: |
           mkdir -p /tmp/extras
-          for f in confirmacao-presenca-consulado.html confirmacao-diner-consulado.html consul-jean-euphele-milce.jpg logo-wagner-marcellus.png .htaccess; do [ -f "dist/$f" ] && cp "dist/$f" /tmp/extras/ || true; done
-          URL=$(grep -rhoE 'https://[a-z0-9]+\.supabase\.co' dist/assets/*.js | head -1)
+          for f in confirmacao-presenca-consulado.html confirmacao-diner-consulado.html consul-jean-euphele-milce.jpg logo-wagner-marcellus.png .htaccess; do cp -f "dist/$f" /tmp/extras/ 2>/dev/null || true; done
+          URL=$(grep -rhoE 'https://zvedeopanfdammenwqnc\.supabase\.co' dist/assets/*.js | head -1)
           KEY=$(grep -rhoE 'sb_publishable_[A-Za-z0-9_-]+' dist/assets/*.js | head -1)
+          if [ -z "$KEY" ]; then KEY=$(git grep -h -oE 'sb_publishable_[A-Za-z0-9_-]+' $(git rev-list --all --max-count=30) -- dist/assets 2>/dev/null | head -1); fi
+          if [ -z "$URL" ]; then URL="https://zvedeopanfdammenwqnc.supabase.co"; fi
+          echo "url_len=${#URL} key_len=${#KEY}"
           echo "VITE_SUPABASE_URL=$URL" >> $GITHUB_ENV
           echo "VITE_SUPABASE_ANON_KEY=$KEY" >> $GITHUB_ENV
+          echo "VITE_TICKETS_LIVE=true" >> $GITHUB_ENV
           test -n "$URL" && test -n "$KEY"
       - run: npm ci
       - run: npm run build
@@ -37,10 +43,11 @@ jobs:
           import pathlib
           p=pathlib.Path('dist/index.html'); s=p.read_text()
           s=s.replace('href="./logo-aihbsc.png"','href="/logo-aihbsc.png"')
-          boot='<div id="root"><div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#071a4d;color:#fff;font-family:system-ui,sans-serif;text-align:center;padding:24px"><img src="/logo-aihbsc.png" alt="AIHB/SC" width="84" height="84" /><strong>AIHB/SC</strong><span>Carregando o site da associação…</span><span>Evento 20 de dezembro de 2026 · começa às 20h</span><a href="/confirmacao-presenca-consulado.html" style="color:#ffd166;font-weight:700">Confirmar presença no evento</a></div></div><noscript><p style="font-family:system-ui,sans-serif;padding:24px">Ative o JavaScript para usar o site da AIHB/SC.</p></noscript>'
+          boot='<div id="root"><div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;font-family:system-ui;text-align:center;padding:24px;color:#0a1f44"><img src="/logo-aihbsc.png" alt="AIHB/SC" width="84" height="84" style="border-radius:50%"><strong>Carregando o site da associação…</strong><span>20 de dezembro de 2026 · começa às 20h</span><a href="/confirmacao-presenca-consulado.html">Confirmar presença no evento</a></div></div>'
           s=s.replace('<div id="root"></div>',boot)
           p.write_text(s)
           PY
+          grep -q 'sb_publishable_' dist/assets/*.js && echo "key in bundle OK"
       - name: Commit dist
         run: |
           git config user.name github-actions
