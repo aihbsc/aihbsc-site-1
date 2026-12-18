@@ -275,17 +275,17 @@ export default function Admin() {
 
     {tab === 'contacts' && <div className="mt-8 grid gap-4">
       {contacts.length === 0 && <p className="card text-slate-600">Nenhuma mensagem de contato ainda.</p>}
-      {contacts.map((c) => <article key={c.id} className="card">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div><h3 className="text-lg font-black text-navy-950">{c.name}</h3>
+      {contacts.map((c) => <article key={c.id} className="card contato-card">
+        <div className="flex flex-wrap items-start justify-between gap-3 contato-head">
+          <div className="contato-titulo"><h3 className="text-lg font-black text-navy-950">{c.name}</h3>
           <p className="text-sm text-slate-500">{c.subject} · {formatDateTime(c.created_at)}</p></div>
-          <div className="flex gap-2">
+          <div className="flex gap-2 contato-acoes">
             {c.phone && <a className="btn-primary !bg-emerald-600 !px-4 !py-2" target="_blank" rel="noreferrer" href={`https://wa.me/${String(c.phone).replace(/\D/g,'').replace(/^(?!55)/,'55')}?text=${encodeURIComponent('Olá '+c.name+', aqui é a AIHB/SC. Recebemos sua mensagem: '+c.subject)}`}>WhatsApp</a>}
             <a className="btn-dark !px-4 !py-2" href={`mailto:${c.email}?subject=${encodeURIComponent('AIHB/SC — '+c.subject)}`}>E-mail</a>
           </div>
         </div>
-        <p className="mt-3 whitespace-pre-wrap leading-7 text-slate-700">{c.message}</p>
-        <p className="mt-3 text-sm text-slate-500">{c.email}{c.phone ? ' · ' + c.phone : ''}</p>
+        <p className="mt-3 whitespace-pre-wrap leading-7 text-slate-700 contato-msg">{c.message}</p>
+        <p className="mt-3 text-sm text-slate-500 contato-email">{c.email}{c.phone ? ' · ' + c.phone : ''}</p>
       </article>)}
     </div>}
     {tab === 'users' && <div className="mt-8 grid gap-4">
