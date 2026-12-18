@@ -45,6 +45,8 @@
   @media (prefers-reduced-motion:reduce){.confirm-check{animation:none}}
   .err{display:block;background:#fdecec;border:1px solid #f3bcbc;color:#8c1d18}
   .foot{text-align:center;color:#7a88a6;font-size:13px;margin-top:26px;line-height:1.6}
+  .developed{display:inline-flex;align-items:center;gap:10px;margin-top:14px;color:#5b6b8c;text-decoration:none;font-weight:700}
+  .developed img{height:56px;width:auto;object-fit:contain}
   a{color:#d71920;font-weight:800}
 </style>
 </head>
@@ -97,7 +99,13 @@
   </section>
 
 
-  <p class="foot">AIHB/SC — Associação dos Imigrantes Haitianos no Brasil · Santa Catarina<br>Link de confirmação enviado pela organização.</p>
+  <footer class="foot">
+    <p>AIHB/SC — Associação dos Imigrantes Haitianos no Brasil · Santa Catarina<br>Link de confirmação enviado pela organização.</p>
+    <a class="developed" href="https://wagner.marcellus7.com/" target="_blank" rel="noreferrer" aria-label="Developed by Wagner Marcellus">
+      <span>Developed by</span>
+      <img src="https://wagner.marcellus7.com/wp-content/uploads/2023/04/Wagner-Marcellus.png" alt="Wagner Marcellus">
+    </a>
+  </footer>
 </main>
 <script>
 const SUPABASE_URL = 'https://zvedeopanfdammenwqnc.supabase.co';
