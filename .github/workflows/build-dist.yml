@@ -31,7 +31,7 @@ jobs:
           if [ -z "$URL" ]; then URL="https://zvedeopanfdammenwqnc.supabase.co"; fi
           echo "url_len=${#URL} key_len=${#KEY}"
           echo "VITE_SUPABASE_URL=$URL" >> $GITHUB_ENV
-          echo "VITE_SUPABASE_ANON_KEY=$KEY" >> $GITHUB_ENV
+          echo "VITE_SUPABASE_PUBLISHABLE_KEY=$KEY" >> $GITHUB_ENV
           echo "VITE_TICKETS_LIVE=true" >> $GITHUB_ENV
           test -n "$URL" && test -n "$KEY"
       - run: npm ci
