@@ -14,7 +14,10 @@
   h1{margin:0;font-size:clamp(28px,5vw,40px);line-height:1.08;font-weight:900}
   .hero p.lead{color:rgba(255,255,255,.78);line-height:1.6;margin:14px 0 0}
   .consul{display:flex;gap:16px;align-items:center;margin-top:22px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:16px}
-  .consul-photo{width:72px;height:72px;flex:none;border-radius:50%;border:1.5px dashed rgba(255,255,255,.5);display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.75);font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+  .consul-photo{width:168px;height:124px;flex:none;border-radius:18px;object-fit:cover;object-position:center 22%;border:2px solid rgba(243,201,105,.75);box-shadow:0 16px 34px -16px rgba(0,0,0,.65)}
+  .consul-eyebrow{display:block;font-size:11px;font-weight:900;letter-spacing:.2em;text-transform:uppercase;color:#f3c969;margin-bottom:4px}
+  .consul-name{display:block;font-size:clamp(22px,4vw,30px);font-weight:900;line-height:1.12;color:#fff}
+  @media (max-width:560px){.consul{flex-direction:column;align-items:flex-start}.consul-photo{width:100%;height:220px}}
   .consul b{display:block;font-size:17px} .consul span{color:rgba(255,255,255,.75);font-size:14px;line-height:1.5}
   .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:22px}
   .fact{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:14px 16px}
@@ -34,6 +37,10 @@
   .ghost{background:#eef2fa;color:#071a4d}
   .msg{display:none;border-radius:16px;padding:16px 18px;margin-top:20px;font-weight:700;line-height:1.55}
   .ok{display:block;background:#e9f9ef;border:1px solid #b7e6c6;color:#116b35}
+  .confirm-anim{display:flex;align-items:center;gap:14px}
+  .confirm-check{flex:none;width:52px;height:52px;border-radius:50%;background:#1d9d55;color:#fff;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:900;animation:confirmPop .7s cubic-bezier(.2,1.6,.4,1) both;box-shadow:0 10px 24px -10px rgba(29,157,85,.8)}
+  @keyframes confirmPop{0%{transform:scale(0) rotate(-30deg);opacity:0}60%{transform:scale(1.18) rotate(6deg);opacity:1}100%{transform:scale(1) rotate(0);opacity:1}}
+  @media (prefers-reduced-motion:reduce){.confirm-check{animation:none}}
   .err{display:block;background:#fdecec;border:1px solid #f3bcbc;color:#8c1d18}
   .foot{text-align:center;color:#7a88a6;font-size:13px;margin-top:26px;line-height:1.6}
   a{color:#d71920;font-weight:800}
@@ -45,7 +52,7 @@
     <p class="eyebrow">AIHB/SC · Confirmação de presença</p>
     <h1>Evento AIHB/SC</h1>
     <p class="lead">É uma honra recebê-lo. Ficaremos muito felizes com a sua presença neste evento da AIHB/SC. Por este link exclusivo, confirme sua presença abaixo e assine digitalmente.</p>
-    <div class="consul"><div class="consul-photo" aria-label="Foto do cônsul a inserir">Foto</div><div><b>Nome do cônsul</b><span>Nome e foto serão inseridos aqui — aguardando envio do Wagner.</span></div></div>
+    <div class="consul"><img class="consul-photo" src="/consul-jean-euphele-milce.jpg" alt="Jean-Euphèle Milcé, cônsul-geral do Haiti em Florianópolis"><div><span class="consul-eyebrow">Convidado de honra</span><b class="consul-name">Jean-Euphèle Milcé</b><span>Cônsul-geral do Haiti em Florianópolis</span></div></div>
     <div class="facts">
       <div class="fact"><b>Data</b><span>20 de dezembro de 2026</span></div>
       <div class="fact"><b>Local</b><span>R. Pres. Prudente, 503 — São Luís, Criciúma/SC</span></div>
@@ -95,7 +102,11 @@ const PUBLISHABLE_KEY = 'sb_publishable_pZq0j-0n4hrDcT_zXMk_0A_tVzrpv-e';
 
 const $ = (id) => document.getElementById(id);
 const msg = $('msg');
-function show(text, ok) { msg.textContent = text; msg.className = 'msg ' + (ok ? 'ok' : 'err'); }
+function show(text, ok) {
+  msg.className = 'msg ' + (ok ? 'ok' : 'err');
+  if (ok) { msg.innerHTML = '<span class="confirm-anim"><span class="confirm-check" aria-hidden="true">✓</span><span></span></span>'; msg.querySelector('.confirm-anim span:last-child').textContent = text; }
+  else msg.textContent = text;
+}
 
 // --- assinatura (canvas) ---
 const canvas = $('sig'), ctx = canvas.getContext('2d');
