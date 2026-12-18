@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#071a4d">
+<title>Confirmação de presença — Evento AIHB/SC · 20 de dezembro</title>
+<style>
+  *{box-sizing:border-box} body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f4f6fb;color:#0b1530}
+  .wrap{max-width:760px;margin:0 auto;padding:28px 18px 56px}
+  .hero{background:#071a4d;color:#fff;border-radius:28px;padding:34px 30px;box-shadow:0 24px 50px -24px rgba(7,26,77,.55)}
+  .eyebrow{font-size:11px;font-weight:900;letter-spacing:.22em;text-transform:uppercase;color:#f3c969;margin:0 0 10px}
+  h1{margin:0;font-size:clamp(28px,5vw,40px);line-height:1.08;font-weight:900}
+  .hero p.lead{color:rgba(255,255,255,.78);line-height:1.6;margin:14px 0 0}
+  .consul{display:flex;gap:16px;align-items:center;margin-top:22px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:16px}
+  .consul-photo{width:72px;height:72px;flex:none;border-radius:50%;border:1.5px dashed rgba(255,255,255,.5);display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.75);font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+  .consul b{display:block;font-size:17px} .consul span{color:rgba(255,255,255,.75);font-size:14px;line-height:1.5}
+  .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:22px}
+  .fact{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:14px 16px}
+  .fact b{display:block;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#f3c969;margin-bottom:5px}
+  .fact span{font-weight:800}
+  .card{background:#fff;border:1px solid #e3e8f2;border-radius:28px;padding:30px;margin-top:20px;box-shadow:0 18px 40px -28px rgba(7,26,77,.35)}
+  h2{margin:0 0 6px;font-size:22px;font-weight:900} .sub{color:#5b6b8c;line-height:1.6;margin:0 0 22px}
+  label{display:block;font-weight:800;font-size:14px;margin:18px 0 0}
+  input[type=text],input[type=email],input[type=tel]{width:100%;margin-top:8px;padding:13px 15px;border:1.5px solid #ccd6ea;border-radius:14px;font:inherit;font-weight:500;background:#fff}
+  input:focus{outline:2px solid #071a4d;outline-offset:1px;border-color:#071a4d}
+  .confirm{display:flex;gap:12px;align-items:flex-start;background:#f4f6fb;border:1px solid #e3e8f2;border-radius:16px;padding:16px;margin-top:22px;font-weight:700;line-height:1.55}
+  .confirm input{width:20px;height:20px;margin-top:2px;accent-color:#d71920;flex:none}
+  canvas{width:100%;height:180px;margin-top:8px;border:1.5px dashed #9fb0d0;border-radius:16px;background:#fbfcff;touch-action:none;cursor:crosshair}
+  .row{display:flex;gap:12px;flex-wrap:wrap;margin-top:14px}
+  button{font:inherit;font-weight:900;border:0;border-radius:999px;padding:14px 26px;cursor:pointer}
+  .primary{background:#d71920;color:#fff} .primary:disabled{opacity:.55;cursor:wait}
+  .ghost{background:#eef2fa;color:#071a4d}
+  .msg{display:none;border-radius:16px;padding:16px 18px;margin-top:20px;font-weight:700;line-height:1.55}
+  .ok{display:block;background:#e9f9ef;border:1px solid #b7e6c6;color:#116b35}
+  .err{display:block;background:#fdecec;border:1px solid #f3bcbc;color:#8c1d18}
+  .foot{text-align:center;color:#7a88a6;font-size:13px;margin-top:26px;line-height:1.6}
+  a{color:#d71920;font-weight:800}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <section class="hero">
+    <p class="eyebrow">AIHB/SC · Confirmação de presença</p>
+    <h1>Evento AIHB/SC</h1>
+    <p class="lead">É uma honra recebê-lo. Ficaremos muito felizes com a sua presença neste evento da AIHB/SC. Por este link exclusivo, confirme sua presença abaixo e assine digitalmente.</p>
+    <div class="consul"><div class="consul-photo" aria-label="Foto do cônsul a inserir">Foto</div><div><b>Nome do cônsul</b><span>Nome e foto serão inseridos aqui — aguardando envio do Wagner.</span></div></div>
+    <div class="facts">
+      <div class="fact"><b>Data</b><span>20 de dezembro de 2026</span></div>
+      <div class="fact"><b>Local</b><span>R. Pres. Prudente, 503 — São Luís, Criciúma/SC</span></div>
+      <div class="fact"><b>Ingressos</b><span>Solteiro R$ 29,90 · Casal R$ 54,90 · VIP R$ 129,90</span></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <form id="form" novalidate>
+      <h2>Confirmar presença</h2>
+      <p class="sub">Campos com * são obrigatórios.</p>
+      <label>Nome completo *
+        <input type="text" id="name" required minlength="2" maxlength="120" autocomplete="name" placeholder="Seu nome completo">
+      </label>
+      <label>E-mail *
+        <input type="email" id="email" required maxlength="160" autocomplete="email" placeholder="voce@email.com">
+      </label>
+      <label>WhatsApp (opcional)
+        <input type="tel" id="phone" maxlength="30" autocomplete="tel" placeholder="(00) 00000-0000">
+      </label>
+      <label class="confirm">
+        <input type="checkbox" id="agree">
+        <span>Confirmo minha presença no evento da AIHB/SC, no dia 20 de dezembro de 2026, em Criciúma/SC. *</span>
+      </label>
+      <label>Assinatura digital * — desenhe sua assinatura no quadro
+        <canvas id="sig" width="900" height="360" aria-label="Quadro de assinatura digital"></canvas>
+      </label>
+      <div class="row">
+        <button type="button" class="ghost" id="clear">Limpar assinatura</button>
+      </div>
+      <label>Digite seu nome completo como assinatura *
+        <input type="text" id="typed" required minlength="2" maxlength="120" placeholder="Nome completo (assinatura digitada)">
+      </label>
+      <div class="row">
+        <button type="submit" class="primary" id="submit">Confirmar presença</button>
+      </div>
+      <div id="msg" class="msg" role="status"></div>
+    </form>
+  </section>
+
+
+  <p class="foot">AIHB/SC — Associação dos Imigrantes Haitianos no Brasil · Santa Catarina<br>Link de confirmação enviado pela organização.</p>
+</main>
+<script>
+const SUPABASE_URL = 'https://zvedeopanfdammenwqnc.supabase.co';
+const PUBLISHABLE_KEY = 'sb_publishable_pZq0j-0n4hrDcT_zXMk_0A_tVzrpv-e';
+
+const $ = (id) => document.getElementById(id);
+const msg = $('msg');
+function show(text, ok) { msg.textContent = text; msg.className = 'msg ' + (ok ? 'ok' : 'err'); }
+
+// --- assinatura (canvas) ---
+const canvas = $('sig'), ctx = canvas.getContext('2d');
+ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#071a4d';
+let drawing = false, strokes = 0, points = 0, last = null;
+function pos(e) {
+  const r = canvas.getBoundingClientRect();
+  return { x: (e.clientX - r.left) * canvas.width / r.width, y: (e.clientY - r.top) * canvas.height / r.height };
+}
+canvas.addEventListener('pointerdown', (e) => { drawing = true; strokes++; last = pos(e); canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointermove', (e) => {
+  if (!drawing) return;
+  const p = pos(e); points++;
+  ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke(); last = p;
+});
+['pointerup', 'pointercancel'].forEach((ev) => canvas.addEventListener(ev, () => { drawing = false; }));
+$('clear').addEventListener('click', () => { ctx.clearRect(0, 0, canvas.width, canvas.height); strokes = 0; points = 0; });
+
+async function sha256(text) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+// --- envio: grava no banco (contact_messages) ---
+$('form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const name = $('name').value.trim(), email = $('email').value.trim(),
+        phone = $('phone').value.trim(), typed = $('typed').value.trim();
+  if (name.length < 2) return show('Informe seu nome completo.', false);
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return show('Informe um e-mail válido.', false);
+  if (!$('agree').checked) return show('Marque o texto de confirmação de presença.', false);
+  if (strokes === 0 || points < 5) return show('Desenhe sua assinatura digital no quadro.', false);
+  if (typed.length < 2) return show('Digite seu nome completo como assinatura.', false);
+  const btn = $('submit'); btn.disabled = true; btn.textContent = 'Enviando…';
+  try {
+    const hash = await sha256(canvas.toDataURL('image/png'));
+    const now = new Date();
+    const message = [
+      'CONFIRMAÇÃO DE PRESENÇA — Evento AIHB/SC (20 de dezembro)',
+      'Data: 20 de dezembro de 2026 · Local: R. Pres. Prudente, 503 — São Luís, Criciúma/SC · Ingressos: Solteiro R$ 29,90, Casal R$ 54,90, VIP R$ 129,90',
+      'Texto confirmado: "Confirmo minha presença no evento da AIHB/SC, no dia 20 de dezembro de 2026, em Criciúma/SC."',
+      'Nome: ' + name,
+      'Assinatura digitada: ' + typed,
+      'Assinatura desenhada: sim (' + strokes + ' traço(s), ' + points + ' pontos)',
+      'Hash SHA-256 da assinatura desenhada: ' + hash,
+      'Confirmado em: ' + now.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }) + ' (Brasília) · ' + now.toISOString(),
+    ].join('\n').slice(0, 3900);
+    const r = await fetch(SUPABASE_URL + '/rest/v1/contact_messages', {
+      method: 'POST',
+      headers: { apikey: PUBLISHABLE_KEY, Authorization: 'Bearer ' + PUBLISHABLE_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+      body: JSON.stringify({ name, email, phone: phone || null, subject: 'Evento AIHB/SC 20/12 — confirmação de presença do cônsul', message, language: 'pt' }),
+    });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    show('Presença confirmada e registrada. Obrigado, ' + name.split(' ')[0] + '! A organização recebeu sua confirmação no sistema.', true);
+    $('form').reset(); ctx.clearRect(0, 0, canvas.width, canvas.height); strokes = 0; points = 0;
+  } catch (err) {
+    show('Não foi possível registrar agora (' + err.message + '). Tente de novo em instantes.', false);
+  } finally { btn.disabled = false; btn.textContent = 'Confirmar presença'; }
+});
+
+</script>
+</body>
+</html>
