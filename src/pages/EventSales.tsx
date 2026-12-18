@@ -1,6 +1,6 @@
 import Countdown from '../components/Countdown'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { QRCodeSVG } from 'qrcode.react'
 import { ArrowLeft, BadgeCheck, CalendarDays, Check, Copy, CreditCard, Loader2, MapPin, QrCode, ShieldCheck, Ticket, TriangleAlert, Users } from 'lucide-react'
 import { PageHero } from '../components/ui'
@@ -15,7 +15,7 @@ const maskCpf = (v: string) => onlyDigits(v).slice(0, 11)
 
 export default function EventSales() {
   const { slug } = useParams()
-  const { user, profile } = useAuth()
+  const { user, profile, loading: authLoading } = useAuth(); const navigate = useNavigate()
   const [events, setEvents] = useState<EventWithTickets[]>([])
   const [loadError, setLoadError] = useState('')
   const [tierId, setTierId] = useState('')
@@ -50,7 +50,7 @@ export default function EventSales() {
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
-    if (!event || !tier) return
+    if (!event || !tier) return; if (!user) { navigate('/entrar'); return }
     if (onlyDigits(form.cpf).length !== 11) {
       setErrorMsg('Informe um CPF válido (11 dígitos). O Pix exige CPF do comprador.'); setState('error'); return
     }
@@ -68,7 +68,7 @@ export default function EventSales() {
       if (res.mode === 'asaas' && !res.pix?.payload) { setErrorMsg('O Pix foi gerado, mas o QR não carregou aqui. Toque em Comprar de novo ou fale com a organização.'); setState('error'); return }
       setResult(res); setState('done')
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Não foi possível concluir. Tente novamente.'); setState('error')
+      const msg = err instanceof Error ? err.message : ''; if (msg.includes('login_required') || msg.includes('É preciso entrar')) { navigate('/entrar'); return } setErrorMsg(msg || 'Não foi possível concluir. Tente novamente.'); setState('error')
     }
   }
 
@@ -189,9 +189,9 @@ export default function EventSales() {
               </div>
             </div>
           ) : (
-            <form onSubmit={onSubmit} className="space-y-5">
+            <form onSubmit={onSubmit} className="space-y-5"><fieldset disabled={!user || authLoading} className="space-y-5">
               <h2 className="flex items-center gap-2 text-2xl font-black text-navy-950"><CreditCard className="text-brand-red" /> Seus dados</h2>
-              {!user && <p className="rounded-2xl bg-slate-100 px-4 py-3 text-sm text-slate-600">Você pode se cadastrar agora e <Link className="font-bold text-brand-red" to="/entrar">criar conta</Link> com o mesmo e-mail para ver a compra no seu painel.</p>}
+              {!user && !authLoading && <p className="rounded-2xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">Para comprar ingresso é preciso ter conta. <Link className="font-bold text-brand-red" to="/entrar">Entrar ou criar conta</Link> e voltar para concluir a compra.</p>}{authLoading && <p className="rounded-2xl bg-slate-100 px-4 py-3 text-sm text-slate-600">Verificando sua conta…</p>}
               <div className="grid gap-5 sm:grid-cols-2">
                 <label className="block text-sm font-bold text-navy-950">Nome completo *<input required minLength={2} maxLength={120} className="input mt-2 font-normal" value={form.name} onChange={set('name')} placeholder="Seu nome" autoComplete="name" /></label>
                 <label className="block text-sm font-bold text-navy-950">E-mail *<input required type="email" maxLength={160} className="input mt-2 font-normal" value={form.email} onChange={set('email')} placeholder="voce@email.com" autoComplete="email" /></label>
@@ -204,13 +204,13 @@ export default function EventSales() {
               </div>
               <div className="rounded-2xl border-2 border-emerald-200 bg-emerald-50 px-4 py-3 text-center text-sm font-black text-emerald-800">Pagamento somente via Pix</div>
               {state === 'error' && <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm font-semibold text-brand-red-dark">{errorMsg}</p>}
-              <button type="submit" disabled={state === 'sending' || !tier} className="btn-primary w-full !py-4 !text-base disabled:opacity-60">
-                {state === 'sending' ? <><Loader2 size={18} className="animate-spin" /> Salvando no banco...</> : <><Ticket size={18} /> {ticketsLive ? 'Comprar' : 'Cadastrar'} {tier?.name} · {tier ? formatBRL(tier.price) : ''}</>}
+              <button type="submit" disabled={state === 'sending' || !tier || !user || authLoading} className="btn-primary w-full !py-4 !text-base disabled:opacity-60">
+                {state === 'sending' ? <><Loader2 size={18} className="animate-spin" /> Salvando no banco...</> : <><Ticket size={18} /> {!user ? 'Entrar para comprar' : ticketsLive ? 'Comprar' : 'Cadastrar'} {tier?.name} · {tier ? formatBRL(tier.price) : ''}</>}
               </button>
               <p className="text-xs leading-5 text-slate-400">{ticketsLive
                 ? 'Pague o Pix na próxima tela, sem sair do site. A confirmação é automática e seu QR de entrada aparece aqui.'
                 : 'Seu cadastro é salvo no banco da AIHB/SC como pendente. Nenhum pagamento é gerado nesta etapa.'}</p>
-            </form>
+              </fieldset></form>
           )}
         </div>
         <aside className="space-y-6">
