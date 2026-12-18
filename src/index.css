@@ -35,3 +35,17 @@ body { @apply bg-white text-slate-900 antialiased; font-family: var(--font-sans)
 .btn-buy::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.45) 50%, transparent 70%); transform: translateX(-120%); transition: transform .7s ease; }
 .btn-buy:hover::after { transform: translateX(120%); }
 @media (prefers-reduced-motion: reduce) { .event-card, .animate-floaty, .animate-fade-up { animation: none; } .event-card:hover { transform: none; } }
+
+/* Contatos admin — layout mobile (CEO Dandara 18/12/2026): nada escapa da dimensão */
+.contato-card { max-width: 100%; min-width: 0; overflow: hidden; }
+.contato-titulo { flex: 1 1 180px; min-width: 0; }
+.contato-titulo h3, .contato-titulo p { overflow-wrap: anywhere; }
+.contato-acoes { flex-wrap: wrap; }
+.contato-msg { white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
+.contato-email { overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .contato-card { padding: 1rem; }
+  .contato-acoes { width: 100%; }
+  .contato-acoes > * { flex: 1 1 auto; }
+  .contato-msg { font-size: .875rem; line-height: 1.6; }
+}
