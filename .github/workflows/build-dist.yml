@@ -1,0 +1,51 @@
+name: build-dist
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['src/**', 'index.html', 'public/**', 'package.json', 'package-lock.json', 'vite.config.ts', '.github/workflows/build-dist.yml']
+permissions:
+  contents: write
+concurrency:
+  group: build-dist
+  cancel-in-progress: false
+jobs:
+  build:
+    if: "!contains(github.event.head_commit.message, '[skip build]')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Preserve dist extras and env
+        run: |
+          mkdir -p /tmp/extras
+          for f in confirmacao-presenca-consulado.html confirmacao-diner-consulado.html consul-jean-euphele-milce.jpg logo-wagner-marcellus.png .htaccess; do [ -f "dist/$f" ] && cp "dist/$f" /tmp/extras/ || true; done
+          URL=$(grep -rhoE 'https://[a-z0-9]+\.supabase\.co' dist/assets/*.js | head -1)
+          KEY=$(grep -rhoE 'sb_publishable_[A-Za-z0-9_-]+' dist/assets/*.js | head -1)
+          echo "VITE_SUPABASE_URL=$URL" >> $GITHUB_ENV
+          echo "VITE_SUPABASE_ANON_KEY=$KEY" >> $GITHUB_ENV
+          test -n "$URL" && test -n "$KEY"
+      - run: npm ci
+      - run: npm run build
+      - name: Restore extras and boot fallback
+        run: |
+          cp -f /tmp/extras/* dist/ 2>/dev/null || true
+          python3 - <<'PY'
+          import pathlib
+          p=pathlib.Path('dist/index.html'); s=p.read_text()
+          s=s.replace('href="./logo-aihbsc.png"','href="/logo-aihbsc.png"')
+          boot='<div id="root"><div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#071a4d;color:#fff;font-family:system-ui,sans-serif;text-align:center;padding:24px"><img src="/logo-aihbsc.png" alt="AIHB/SC" width="84" height="84" /><strong>AIHB/SC</strong><span>Carregando o site da associação…</span><span>Evento 20 de dezembro de 2026 · começa às 20h</span><a href="/confirmacao-presenca-consulado.html" style="color:#ffd166;font-weight:700">Confirmar presença no evento</a></div></div><noscript><p style="font-family:system-ui,sans-serif;padding:24px">Ative o JavaScript para usar o site da AIHB/SC.</p></noscript>'
+          s=s.replace('<div id="root"></div>',boot)
+          p.write_text(s)
+          PY
+      - name: Commit dist
+        run: |
+          git config user.name github-actions
+          git config user.email actions@github.com
+          git add dist
+          git diff --cached --quiet && echo 'dist unchanged' && exit 0
+          git commit -m 'build: dist from src [skip build]'
+          git push origin HEAD:${{ github.ref_name }}
