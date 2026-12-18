@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#071a4d">
+<title>Confirmação de presença — Dîner do consulado · AIHB/SC</title>
+<style>
+  *{box-sizing:border-box} body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f4f6fb;color:#0b1530}
+  .wrap{max-width:760px;margin:0 auto;padding:28px 18px 56px}
+  .hero{background:#071a4d;color:#fff;border-radius:28px;padding:34px 30px;box-shadow:0 24px 50px -24px rgba(7,26,77,.55)}
+  .eyebrow{font-size:11px;font-weight:900;letter-spacing:.22em;text-transform:uppercase;color:#f3c969;margin:0 0 10px}
+  h1{margin:0;font-size:clamp(28px,5vw,40px);line-height:1.08;font-weight:900}
+  .hero p.lead{color:rgba(255,255,255,.78);line-height:1.6;margin:14px 0 0}
+  .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:22px}
+  .fact{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:14px 16px}
+  .fact b{display:block;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#f3c969;margin-bottom:5px}
+  .fact span{font-weight:800}
+  .card{background:#fff;border:1px solid #e3e8f2;border-radius:28px;padding:30px;margin-top:20px;box-shadow:0 18px 40px -28px rgba(7,26,77,.35)}
+  h2{margin:0 0 6px;font-size:22px;font-weight:900} .sub{color:#5b6b8c;line-height:1.6;margin:0 0 22px}
+  label{display:block;font-weight:800;font-size:14px;margin:18px 0 0}
+  input[type=text],input[type=email],input[type=tel]{width:100%;margin-top:8px;padding:13px 15px;border:1.5px solid #ccd6ea;border-radius:14px;font:inherit;font-weight:500;background:#fff}
+  input:focus{outline:2px solid #071a4d;outline-offset:1px;border-color:#071a4d}
+  .confirm{display:flex;gap:12px;align-items:flex-start;background:#f4f6fb;border:1px solid #e3e8f2;border-radius:16px;padding:16px;margin-top:22px;font-weight:700;line-height:1.55}
+  .confirm input{width:20px;height:20px;margin-top:2px;accent-color:#d71920;flex:none}
+  canvas{width:100%;height:180px;margin-top:8px;border:1.5px dashed #9fb0d0;border-radius:16px;background:#fbfcff;touch-action:none;cursor:crosshair}
+  .row{display:flex;gap:12px;flex-wrap:wrap;margin-top:14px}
+  button{font:inherit;font-weight:900;border:0;border-radius:999px;padding:14px 26px;cursor:pointer}
+  .primary{background:#d71920;color:#fff} .primary:disabled{opacity:.55;cursor:wait}
+  .ghost{background:#eef2fa;color:#071a4d} .dark{background:#071a4d;color:#fff}
+  .msg{display:none;border-radius:16px;padding:16px 18px;margin-top:20px;font-weight:700;line-height:1.55}
+  .ok{display:block;background:#e9f9ef;border:1px solid #b7e6c6;color:#116b35}
+  .err{display:block;background:#fdecec;border:1px solid #f3bcbc;color:#8c1d18}
+  .closed{display:none;text-align:center;padding:18px 6px}
+  .admin{margin-top:20px;border:1px dashed #c4cfe4;border-radius:20px;padding:20px;background:#fff}
+  .admin h3{margin:0 0 6px;font-size:16px} .admin p{color:#5b6b8c;line-height:1.55;margin:0 0 12px;font-size:14px}
+  .foot{text-align:center;color:#7a88a6;font-size:13px;margin-top:26px;line-height:1.6}
+  a{color:#d71920;font-weight:800}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <section class="hero">
+    <p class="eyebrow">AIHB/SC · Confirmação de presença</p>
+    <h1>Dîner do consulado</h1>
+    <p class="lead">Formulário de confirmação de presença. Preencha seu nome, confirme o texto abaixo e assine digitalmente. Sua confirmação fica registrada no sistema da associação para o administrador.</p>
+    <div class="facts">
+      <div class="fact"><b>Data</b><span>24 de dezembro de 2026</span></div>
+      <div class="fact"><b>Cidade</b><span>Curitiba</span></div>
+      <div class="fact"><b>Local e horário</b><span>A confirmar pela organização</span></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div id="closed" class="closed">
+      <h2>Confirmações encerradas no momento</h2>
+      <p class="sub">O administrador desativou este formulário. Se você recebeu este link, aguarde a reabertura ou fale com a organização.</p>
+    </div>
+    <form id="form" novalidate>
+      <h2>Confirmar presença</h2>
+      <p class="sub">Campos com * são obrigatórios.</p>
+      <label>Nome completo *
+        <input type="text" id="name" required minlength="2" maxlength="120" autocomplete="name" placeholder="Seu nome completo">
+      </label>
+      <label>E-mail *
+        <input type="email" id="email" required maxlength="160" autocomplete="email" placeholder="voce@email.com">
+      </label>
+      <label>WhatsApp (opcional)
+        <input type="tel" id="phone" maxlength="30" autocomplete="tel" placeholder="(00) 00000-0000">
+      </label>
+      <label class="confirm">
+        <input type="checkbox" id="agree">
+        <span>Confirmo minha presença no Dîner do consulado, em Curitiba, no dia 24 de dezembro de 2026. *</span>
+      </label>
+      <label>Assinatura digital * — desenhe sua assinatura no quadro
+        <canvas id="sig" width="900" height="360" aria-label="Quadro de assinatura digital"></canvas>
+      </label>
+      <div class="row">
+        <button type="button" class="ghost" id="clear">Limpar assinatura</button>
+      </div>
+      <label>Digite seu nome completo como assinatura *
+        <input type="text" id="typed" required minlength="2" maxlength="120" placeholder="Nome completo (assinatura digitada)">
+      </label>
+      <div class="row">
+        <button type="submit" class="primary" id="submit">Confirmar presença</button>
+      </div>
+      <div id="msg" class="msg" role="status"></div>
+    </form>
+  </section>
+
+  <section class="admin" id="adminBox">
+    <h3>Área do administrador</h3>
+    <p id="adminStatus">Verificando sessão do administrador…</p>
+    <div class="row" id="adminActions" style="display:none">
+      <button type="button" class="dark" id="activate">Ativar formulário</button>
+      <button type="button" class="ghost" id="deactivate">Desativar formulário</button>
+    </div>
+    <p id="adminHint" style="display:none">Para ativar/desativar, entre primeiro como administrador em <a href="/entrar">aihbsc.org/entrar</a> e depois volte a este link.</p>
+  </section>
+
+  <p class="foot">AIHB/SC — Associação dos Imigrantes Haitianos no Brasil · Santa Catarina<br>Link de confirmação enviado pela organização.</p>
+</main>
+<script>
+const SUPABASE_URL = 'https://zvedeopanfdammenwqnc.supabase.co';
+const PUBLISHABLE_KEY = 'sb_publishable_pZq0j-0n4hrDcT_zXMk_0A_tVzrpv-e';
+const FLAG_PATH = 'diner-consulado-form.json';
+const flagUrl = SUPABASE_URL + '/storage/v1/object/public/event-covers/' + FLAG_PATH;
+
+const $ = (id) => document.getElementById(id);
+const msg = $('msg');
+function show(text, ok) { msg.textContent = text; msg.className = 'msg ' + (ok ? 'ok' : 'err'); }
+
+// --- assinatura (canvas) ---
+const canvas = $('sig'), ctx = canvas.getContext('2d');
+ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#071a4d';
+let drawing = false, strokes = 0, points = 0, last = null;
+function pos(e) {
+  const r = canvas.getBoundingClientRect();
+  return { x: (e.clientX - r.left) * canvas.width / r.width, y: (e.clientY - r.top) * canvas.height / r.height };
+}
+canvas.addEventListener('pointerdown', (e) => { drawing = true; strokes++; last = pos(e); canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointermove', (e) => {
+  if (!drawing) return;
+  const p = pos(e); points++;
+  ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke(); last = p;
+});
+['pointerup', 'pointercancel'].forEach((ev) => canvas.addEventListener(ev, () => { drawing = false; }));
+$('clear').addEventListener('click', () => { ctx.clearRect(0, 0, canvas.width, canvas.height); strokes = 0; points = 0; });
+
+async function sha256(text) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+// --- formulário ativo/desativado (admin) ---
+let formActive = true;
+async function loadFlag() {
+  try {
+    const r = await fetch(flagUrl + '?t=' + Date.now(), { cache: 'no-store' });
+    if (r.ok) { const j = await r.json(); formActive = j.active !== false; }
+  } catch (e) { /* sem flag gravada: formulário ativo */ }
+  $('form').style.display = formActive ? '' : 'none';
+  $('closed').style.display = formActive ? 'none' : 'block';
+  return formActive;
+}
+
+// --- envio: grava no banco (contact_messages, lido pelo admin) ---
+$('form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const name = $('name').value.trim(), email = $('email').value.trim(),
+        phone = $('phone').value.trim(), typed = $('typed').value.trim();
+  if (name.length < 2) return show('Informe seu nome completo.', false);
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return show('Informe um e-mail válido.', false);
+  if (!$('agree').checked) return show('Marque o texto de confirmação de presença.', false);
+  if (strokes === 0 || points < 5) return show('Desenhe sua assinatura digital no quadro.', false);
+  if (typed.length < 2) return show('Digite seu nome completo como assinatura.', false);
+  const btn = $('submit'); btn.disabled = true; btn.textContent = 'Enviando…';
+  try {
+    if (!(await loadFlag())) { show('Este formulário foi desativado pelo administrador.', false); return; }
+    const hash = await sha256(canvas.toDataURL('image/png'));
+    const now = new Date();
+    const message = [
+      'CONFIRMAÇÃO DE PRESENÇA — Dîner do consulado',
+      'Data: 24 de dezembro de 2026 · Cidade: Curitiba · Local/horário: a confirmar pela organização',
+      'Texto confirmado: "Confirmo minha presença no Dîner do consulado, em Curitiba, no dia 24 de dezembro de 2026."',
+      'Nome: ' + name,
+      'Assinatura digitada: ' + typed,
+      'Assinatura desenhada: sim (' + strokes + ' traço(s), ' + points + ' pontos)',
+      'Hash SHA-256 da assinatura desenhada: ' + hash,
+      'Confirmado em: ' + now.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }) + ' (Brasília) · ' + now.toISOString(),
+    ].join('\n').slice(0, 3900);
+    const r = await fetch(SUPABASE_URL + '/rest/v1/contact_messages', {
+      method: 'POST',
+      headers: { apikey: PUBLISHABLE_KEY, Authorization: 'Bearer ' + PUBLISHABLE_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+      body: JSON.stringify({ name, email, phone: phone || null, subject: 'Dîner do consulado — confirmação de presença (Curitiba, 24/12)', message, language: 'pt' }),
+    });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    show('Presença confirmada e registrada. Obrigado, ' + name.split(' ')[0] + '! A organização recebeu sua confirmação no sistema.', true);
+    $('form').reset(); ctx.clearRect(0, 0, canvas.width, canvas.height); strokes = 0; points = 0;
+  } catch (err) {
+    show('Não foi possível registrar agora (' + err.message + '). Tente de novo em instantes.', false);
+  } finally { btn.disabled = false; btn.textContent = 'Confirmar presença'; }
+});
+
+// --- admin: ativar/desativar (sessão do site, cookies) ---
+const cookieStorage = {
+  getItem(name) {
+    const cookies = Object.fromEntries(document.cookie.split('; ').filter(Boolean).map((c) => {
+      const i = c.indexOf('='); return [c.slice(0, i), decodeURIComponent(c.slice(i + 1))];
+    }));
+    if (cookies[name]) return cookies[name];
+    const parts = [];
+    for (let i = 0; cookies[name + '.' + i]; i++) parts.push(cookies[name + '.' + i]);
+    return parts.length ? parts.join('') : null;
+  },
+  setItem(name, value) {
+    const secure = location.protocol === 'https:' ? '; Secure' : '';
+    const base = '; Path=/; Max-Age=' + 60 * 60 * 24 * 7 + '; SameSite=Lax' + secure;
+    const size = 3000; this.removeItem(name);
+    if (value.length <= size) { document.cookie = name + '=' + encodeURIComponent(value) + base; return; }
+    for (let i = 0, p = 0; p < value.length; i++, p += size)
+      document.cookie = name + '.' + i + '=' + encodeURIComponent(value.slice(p, p + size)) + base;
+  },
+  removeItem(name) {
+    const secure = location.protocol === 'https:' ? '; Secure' : '';
+    const expired = '; Path=/; Max-Age=0; SameSite=Lax' + secure;
+    document.cookie = name + '=' + expired;
+    for (let i = 0; i < 20; i++) document.cookie = name + '.' + i + '=' + expired;
+  },
+};
+
+(async () => {
+  await loadFlag();
+  try {
+    const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+    const sb = createClient(SUPABASE_URL, PUBLISHABLE_KEY, { auth: { storage: cookieStorage, persistSession: true, detectSessionInUrl: false, flowType: 'pkce' } });
+    const { data } = await sb.auth.getSession();
+    const user = data && data.session && data.session.user;
+    if (!user) { $('adminStatus').textContent = 'Formulário ' + (formActive ? 'ATIVO' : 'DESATIVADO') + '. Você não está logado como administrador neste navegador.'; $('adminHint').style.display = ''; return; }
+    const { data: profile } = await sb.from('profiles').select('role').eq('id', user.id).single();
+    if (!profile || (profile.role !== 'admin' && profile.role !== 'team')) {
+      $('adminStatus').textContent = 'Formulário ' + (formActive ? 'ATIVO' : 'DESATIVADO') + '. Sua conta não é administradora.'; return;
+    }
+    $('adminStatus').textContent = 'Administrador logado. Formulário ' + (formActive ? 'ATIVO' : 'DESATIVADO') + ' agora.';
+    $('adminActions').style.display = '';
+    async function setActive(active) {
+      $('adminStatus').textContent = 'Salvando…';
+      const blob = new Blob([JSON.stringify({ active, updated_at: new Date().toISOString() })], { type: 'application/json' });
+      const { error } = await sb.storage.from('event-covers').upload(FLAG_PATH, blob, { upsert: true, contentType: 'application/json', cacheControl: '0' });
+      if (error) { $('adminStatus').textContent = 'Erro ao salvar: ' + error.message; return; }
+      await loadFlag();
+      $('adminStatus').textContent = 'Administrador logado. Formulário ' + (formActive ? 'ATIVO' : 'DESATIVADO') + ' agora.';
+    }
+    $('activate').addEventListener('click', () => setActive(true));
+    $('deactivate').addEventListener('click', () => setActive(false));
+  } catch (e) {
+    $('adminStatus').textContent = 'Formulário ' + (formActive ? 'ATIVO' : 'DESATIVADO') + '. Área do administrador indisponível neste navegador agora.';
+    $('adminHint').style.display = '';
+  }
+})();
+</script>
+</body>
+</html>
