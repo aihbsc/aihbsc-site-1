@@ -19,24 +19,22 @@
   .consul-photo{width:168px;height:124px;flex:none;border-radius:18px;object-fit:cover;object-position:center 22%;border:2px solid rgba(243,201,105,.75);box-shadow:0 16px 34px -16px rgba(0,0,0,.65)}
   .consul-eyebrow{display:block;font-size:11px;font-weight:900;letter-spacing:.2em;text-transform:uppercase;color:#f3c969;margin-bottom:4px}
   .consul-name{display:block;font-size:clamp(22px,4vw,30px);font-weight:900;line-height:1.12;color:#fff}
-  @media (max-width:560px){.consul{flex-direction:column;align-items:flex-start}.consul-photo{width:100%;height:220px}}
   .consul b{display:block;font-size:17px} .consul span{color:rgba(255,255,255,.75);font-size:14px;line-height:1.5}
-  .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:22px}
-  .fact{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:14px 16px}
+  .facts{display:grid;grid-template-columns:1fr 1.35fr;gap:12px;margin-top:22px}
+  .fact{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:14px 16px;min-width:0}
   .fact b{display:block;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#f3c969;margin-bottom:5px}
-  .fact span{font-weight:800}
+  .fact span{font-weight:800;line-height:1.45}
+  @media (max-width:560px){.hero{padding:26px 20px}.consul{flex-direction:column;align-items:flex-start}.consul-photo{width:100%;height:220px}.facts{gap:8px}.fact{padding:12px}.fact span{font-size:13px}}
   .card{background:#fff;border:1px solid #e3e8f2;border-radius:28px;padding:30px;margin-top:20px;box-shadow:0 18px 40px -28px rgba(7,26,77,.35)}
   h2{margin:0 0 6px;font-size:22px;font-weight:900} .sub{color:#5b6b8c;line-height:1.6;margin:0 0 22px}
   label{display:block;font-weight:800;font-size:14px;margin:18px 0 0}
-  input[type=text],input[type=email],input[type=tel]{width:100%;margin-top:8px;padding:13px 15px;border:1.5px solid #ccd6ea;border-radius:14px;font:inherit;font-weight:500;background:#fff}
+  input[type=email],input[type=tel]{width:100%;margin-top:8px;padding:13px 15px;border:1.5px solid #ccd6ea;border-radius:14px;font:inherit;font-weight:500;background:#fff}
   input:focus{outline:2px solid #071a4d;outline-offset:1px;border-color:#071a4d}
   .confirm{display:flex;gap:12px;align-items:flex-start;background:#f4f6fb;border:1px solid #e3e8f2;border-radius:16px;padding:16px;margin-top:22px;font-weight:700;line-height:1.55}
   .confirm input{width:20px;height:20px;margin-top:2px;accent-color:#d71920;flex:none}
-  canvas{width:100%;height:180px;margin-top:8px;border:1.5px dashed #9fb0d0;border-radius:16px;background:#fbfcff;touch-action:none;cursor:crosshair}
   .row{display:flex;gap:12px;flex-wrap:wrap;margin-top:14px}
   button{font:inherit;font-weight:900;border:0;border-radius:999px;padding:14px 26px;cursor:pointer}
   .primary{background:#d71920;color:#fff} .primary:disabled{opacity:.55;cursor:wait}
-  .ghost{background:#eef2fa;color:#071a4d}
   .msg{display:none;border-radius:16px;padding:16px 18px;margin-top:20px;font-weight:700;line-height:1.55}
   .ok{display:block;background:#e9f9ef;border:1px solid #b7e6c6;color:#116b35}
   .confirm-anim{display:flex;align-items:center;gap:14px}
@@ -56,12 +54,11 @@
   <section class="hero">
     <p class="eyebrow">AIHB/SC · Confirmação de presença</p>
     <h1>Evento AIHB/SC</h1>
-    <p class="lead">É uma honra recebê-lo. Ficaremos muito felizes com a sua presença neste evento da AIHB/SC. Por este link exclusivo, confirme sua presença abaixo e assine digitalmente.</p>
+    <p class="lead">É uma honra recebê-lo. Ficaremos muito felizes com a sua presença neste evento da AIHB/SC. Por este link exclusivo, confirme sua presença abaixo.</p>
     <div class="consul"><img class="consul-photo" src="/consul-jean-euphele-milce.jpg" alt="Jean-Euphèle Milcé, cônsul-geral do Haiti em Florianópolis"><div><span class="consul-eyebrow">Convidado de honra</span><b class="consul-name">Jean-Euphèle Milcé</b><span>Cônsul-geral do Haiti em Florianópolis</span></div></div>
     <div class="facts">
       <div class="fact"><b>Data</b><span>20 de dezembro de 2026</span></div>
       <div class="fact"><b>Local</b><span>R. Pres. Prudente, 503 — São Luís, Criciúma/SC</span></div>
-      <div class="fact"><b>Ingressos</b><span>Solteiro R$ 29,90 · Casal R$ 54,90 · VIP R$ 129,90</span></div>
     </div>
   </section>
 
@@ -69,9 +66,6 @@
     <form id="form" novalidate>
       <h2>Confirmar presença</h2>
       <p class="sub">Campos com * são obrigatórios.</p>
-      <label>Nome completo *
-        <input type="text" id="name" required minlength="2" maxlength="120" autocomplete="name" placeholder="Seu nome completo">
-      </label>
       <label>E-mail *
         <input type="email" id="email" required maxlength="160" autocomplete="email" placeholder="voce@email.com">
       </label>
@@ -82,22 +76,12 @@
         <input type="checkbox" id="agree">
         <span>Confirmo minha presença no evento da AIHB/SC, no dia 20 de dezembro de 2026, em Criciúma/SC. *</span>
       </label>
-      <label>Assinatura digital * — desenhe sua assinatura no quadro
-        <canvas id="sig" width="900" height="360" aria-label="Quadro de assinatura digital"></canvas>
-      </label>
-      <div class="row">
-        <button type="button" class="ghost" id="clear">Limpar assinatura</button>
-      </div>
-      <label>Digite seu nome completo como assinatura *
-        <input type="text" id="typed" required minlength="2" maxlength="120" placeholder="Nome completo (assinatura digitada)">
-      </label>
       <div class="row">
         <button type="submit" class="primary" id="submit">Confirmar presença</button>
       </div>
       <div id="msg" class="msg" role="status"></div>
     </form>
   </section>
-
 
   <footer class="foot">
     <p>AIHB/SC — Associação dos Imigrantes Haitianos no Brasil · Santa Catarina<br>Link de confirmação enviado pela organização.</p>
@@ -119,50 +103,51 @@ function show(text, ok) {
   else msg.textContent = text;
 }
 
-// --- assinatura (canvas) ---
-const canvas = $('sig'), ctx = canvas.getContext('2d');
-ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#071a4d';
-let drawing = false, strokes = 0, points = 0, last = null;
-function pos(e) {
-  const r = canvas.getBoundingClientRect();
-  return { x: (e.clientX - r.left) * canvas.width / r.width, y: (e.clientY - r.top) * canvas.height / r.height };
+// --- audio de confirmacao (WebAudio, sem arquivo) ---
+let audioCtx = null;
+function prepareAudio() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!audioCtx) audioCtx = new AC();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  } catch (e) { /* audio opcional: nunca bloqueia a confirmacao */ }
 }
-canvas.addEventListener('pointerdown', (e) => { drawing = true; strokes++; last = pos(e); canvas.setPointerCapture(e.pointerId); });
-canvas.addEventListener('pointermove', (e) => {
-  if (!drawing) return;
-  const p = pos(e); points++;
-  ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke(); last = p;
-});
-['pointerup', 'pointercancel'].forEach((ev) => canvas.addEventListener(ev, () => { drawing = false; }));
-$('clear').addEventListener('click', () => { ctx.clearRect(0, 0, canvas.width, canvas.height); strokes = 0; points = 0; });
-
-async function sha256(text) {
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+function playConfirmSound() {
+  try {
+    if (!audioCtx) prepareAudio();
+    if (!audioCtx) return;
+    const notes = [880, 1174.66];
+    notes.forEach((freq, i) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      const start = audioCtx.currentTime + i * 0.14;
+      osc.type = 'sine'; osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(0.18, start + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.32);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(start); osc.stop(start + 0.36);
+    });
+  } catch (e) { /* audio opcional: nunca bloqueia a confirmacao */ }
 }
 
 // --- envio: grava no banco (contact_messages) ---
 $('form').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const name = $('name').value.trim(), email = $('email').value.trim(),
-        phone = $('phone').value.trim(), typed = $('typed').value.trim();
-  if (name.length < 2) return show('Informe seu nome completo.', false);
+  prepareAudio();
+  const email = $('email').value.trim(), phone = $('phone').value.trim();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return show('Informe um e-mail válido.', false);
   if (!$('agree').checked) return show('Marque o texto de confirmação de presença.', false);
-  if (strokes === 0 || points < 5) return show('Desenhe sua assinatura digital no quadro.', false);
-  if (typed.length < 2) return show('Digite seu nome completo como assinatura.', false);
   const btn = $('submit'); btn.disabled = true; btn.textContent = 'Enviando…';
+  const name = 'Jean-Euphèle Milcé — cônsul-geral do Haiti em Florianópolis';
   try {
-    const hash = await sha256(canvas.toDataURL('image/png'));
     const now = new Date();
     const message = [
       'CONFIRMAÇÃO DE PRESENÇA — Evento AIHB/SC (20 de dezembro)',
-      'Data: 20 de dezembro de 2026 · Local: R. Pres. Prudente, 503 — São Luís, Criciúma/SC · Ingressos: Solteiro R$ 29,90, Casal R$ 54,90, VIP R$ 129,90',
+      'Data: 20 de dezembro de 2026 · Local: R. Pres. Prudente, 503 — São Luís, Criciúma/SC',
       'Texto confirmado: "Confirmo minha presença no evento da AIHB/SC, no dia 20 de dezembro de 2026, em Criciúma/SC."',
-      'Nome: ' + name,
-      'Assinatura digitada: ' + typed,
-      'Assinatura desenhada: sim (' + strokes + ' traço(s), ' + points + ' pontos)',
-      'Hash SHA-256 da assinatura desenhada: ' + hash,
+      'Confirmado pelo link exclusivo do convidado de honra.',
       'Confirmado em: ' + now.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }) + ' (Brasília) · ' + now.toISOString(),
     ].join('\n').slice(0, 3900);
     const r = await fetch(SUPABASE_URL + '/rest/v1/contact_messages', {
@@ -171,13 +156,13 @@ $('form').addEventListener('submit', async (e) => {
       body: JSON.stringify({ name, email, phone: phone || null, subject: 'Evento AIHB/SC 20/12 — confirmação de presença do cônsul', message, language: 'pt' }),
     });
     if (!r.ok) throw new Error('HTTP ' + r.status);
-    show('Presença confirmada e registrada. Obrigado, ' + name.split(' ')[0] + '! A organização recebeu sua confirmação no sistema.', true);
-    $('form').reset(); ctx.clearRect(0, 0, canvas.width, canvas.height); strokes = 0; points = 0;
+    show('Presença confirmada e registrada. Obrigado! A organização recebeu sua confirmação no sistema.', true);
+    playConfirmSound();
+    $('form').reset();
   } catch (err) {
     show('Não foi possível registrar agora (' + err.message + '). Tente de novo em instantes.', false);
   } finally { btn.disabled = false; btn.textContent = 'Confirmar presença'; }
 });
-
 </script>
 </body>
 </html>
