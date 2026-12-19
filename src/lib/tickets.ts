@@ -15,6 +15,7 @@ export type CheckoutPayload = {
 export type CheckoutResult =
   | { mode: 'registered'; code: string; orderId: string; tier: TicketType }
   | { mode: 'asaas'; invoiceUrl: string; orderId?: string; pix?: { payload: string; encodedImage?: string | null; expirationDate?: string | null } | null }
+  | { mode: 'pix_manual'; orderId?: string; pixKey: string; pixReceiver?: string | null; whatsappUrl?: string | null }
 
 /**
  * Cobrança real só com VITE_TICKETS_LIVE=true (Edge Function event-checkout
@@ -38,7 +39,12 @@ export async function startTicketCheckout(
       try { msg = (await ctx?.json())?.error ?? '' } catch { /* ignore */ }
       throw new Error(msg || 'Não foi possível gerar o Pix. Tente novamente.')
     }
-    const d = data as { invoiceUrl?: string; orderId?: string; pix?: { payload: string; encodedImage?: string | null; expirationDate?: string | null } | null } | null
+    const d = data as { mode?: string; invoiceUrl?: string; orderId?: string; pix_key?: string; pix_receiver_name?: string | null; whatsapp_url?: string | null; pix?: { payload: string; encodedImage?: string | null; expirationDate?: string | null } | null } | null
+    // Modo trocável no admin (Configurações): Asaas automático ou Pix manual.
+    if (d?.mode === 'pix_manual') {
+      if (!d.pix_key) throw new Error('Chave Pix da associação não configurada. Fale com a organização.')
+      return { mode: 'pix_manual', orderId: d.orderId, pixKey: d.pix_key, pixReceiver: d.pix_receiver_name ?? null, whatsappUrl: d.whatsapp_url ?? null }
+    }
     if (!d?.invoiceUrl) throw new Error('Checkout sem link de pagamento. Tente novamente.')
     return { mode: 'asaas', invoiceUrl: d.invoiceUrl, orderId: d.orderId, pix: d.pix ?? null }
   }
