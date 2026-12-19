@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { Camera, CheckCircle2, Pencil, Plus, Save, Search, Trash2, Users, XCircle } from 'lucide-react'
+import { Archive, ArchiveRestore, Camera, CheckCircle2, Pencil, Plus, Save, Search, Trash2, Users, XCircle } from 'lucide-react'
 import jsQR from 'jsqr'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
@@ -29,6 +29,9 @@ export default function Admin() {
   const [checkInfo, setCheckInfo] = useState<any>(null)
   const [pendingQr, setPendingQr] = useState<string | null>(null)
   const [scanning, setScanning] = useState(false)
+  const [showArchived, setShowArchived] = useState(false)
+  const [showArchivedContacts, setShowArchivedContacts] = useState(false)
+  const [showArchivedUsers, setShowArchivedUsers] = useState(false)
   const video = useRef<HTMLVideoElement>(null)
   const streamRef = useRef<MediaStream | null>(null)
 
@@ -170,6 +173,47 @@ export default function Admin() {
     setSaving(false)
   }
 
+  async function archiveOrder(o: EventOrder, archived: boolean) {
+    if (!supabase) return
+    const { data, error } = await supabase.rpc('set_order_archived', { p_order: o.id, p_archived: archived })
+    if (error) setResult(`Erro: ${error.message}`)
+    else if (!data?.ok) setResult('Sem permissão (só admin).')
+    else { setResult(archived ? `📦 ${o.name} arquivado.` : `↩️ ${o.name} desarquivado.`); load() }
+  }
+  async function deleteOrder(o: EventOrder) {
+    if (!supabase || !confirm(`Apagar o cadastro de ${o.name}?\n\nSome do admin, o QR é invalidado e no histórico do usuário aparece "Removido pela organização". Pedido pago não é reembolsado por aqui.`)) return
+    const { data, error } = await supabase.rpc('delete_event_order', { p_order: o.id })
+    if (error) setResult(`Erro: ${error.message}`)
+    else if (!data?.ok) setResult('Sem permissão (só admin).')
+    else { setResult(`🗑️ Cadastro de ${o.name} apagado.`); load() }
+  }
+  async function archiveContact(c: any, archived: boolean) {
+    if (!supabase) return
+    const { error } = await supabase.from('contact_messages').update({ status: archived ? 'archived' : 'read' }).eq('id', c.id)
+    setResult(error ? `Erro: ${error.message}` : archived ? `📦 Contato de ${c.name} arquivado.` : `↩️ Contato de ${c.name} desarquivado.`)
+    load()
+  }
+  async function deleteContact(c: any) {
+    if (!supabase || !confirm(`Apagar a mensagem de ${c.name}? Não tem volta.`)) return
+    const { error } = await supabase.from('contact_messages').delete().eq('id', c.id)
+    setResult(error ? `Erro: ${error.message}` : `🗑️ Mensagem de ${c.name} apagada.`)
+    load()
+  }
+  async function archiveUser(u: any, archived: boolean) {
+    if (!supabase) return
+    const { data, error } = await supabase.rpc('set_user_archived', { p_user: u.id, p_archived: archived })
+    if (error) setResult(`Erro: ${error.message}`)
+    else if (!data?.ok) setResult(data?.reason === 'self' ? 'Você não pode arquivar você mesmo.' : 'Sem permissão.')
+    else { setResult(archived ? `📦 Usuário ${u.email} arquivado.` : `↩️ Usuário ${u.email} desarquivado.`); load() }
+  }
+  async function deleteUser(u: any) {
+    if (!supabase || !confirm(`Apagar o usuário ${u.email}?\n\nSome do admin e perde papel de equipe/admin. A conta de login continua existindo.`)) return
+    const { data, error } = await supabase.rpc('delete_user_profile', { p_user: u.id })
+    if (error) setResult(`Erro: ${error.message}`)
+    else if (!data?.ok) setResult(data?.reason === 'self' ? 'Você não pode apagar você mesmo.' : 'Sem permissão.')
+    else { setResult(`🗑️ Usuário ${u.email} apagado.`); load() }
+  }
+
   async function deleteEvent(e: EventWithTickets) {
     if (!supabase || !confirm(`Apagar o evento "${e.title}"? Isso só funciona se não houver compras.`)) return
     const { error } = await supabase.from('events').delete().eq('id', e.id)
@@ -178,9 +222,10 @@ export default function Admin() {
   }
 
   const filtered = useMemo(() => orders.filter((o) =>
+    (showArchived ? Boolean((o as any).archived_at) : !(o as any).archived_at) &&
     (eventFilter === 'all' || o.event_id === eventFilter) &&
     [o.name, o.companion_name || '', o.email, o.phone || '', o.ticket_types?.name || '', o.events?.title || '']
-      .join(' ').toLowerCase().includes(q.trim().toLowerCase())), [orders, eventFilter, q])
+      .join(' ').toLowerCase().includes(q.trim().toLowerCase())), [orders, eventFilter, q, showArchived])
   const scoped = eventFilter === 'all' ? orders : orders.filter((o) => o.event_id === eventFilter)
   const paid = scoped.filter((o) => o.status === 'pago')
   const inside = paid.filter((o) => o.checked_at)
@@ -248,6 +293,8 @@ export default function Admin() {
             <option value="all">Todos os eventos</option>
             {events.map((e) => <option key={e.id} value={e.id}>{e.title}</option>)}
           </select>
+          <button className={showArchived ? 'btn-primary' : 'btn-dark'} onClick={() => setShowArchived(!showArchived)}>
+            <Archive size={15} /> {showArchived ? 'Voltar à lista' : `Arquivados (${orders.filter((o) => (o as any).archived_at).length})`}</button>
           <button className="btn-dark" onClick={() => {
             const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`
             const csv = 'nome,acompanhante,email,telefone,evento,ingresso,valor,status,checkin\n' + filtered.map((o) =>
@@ -268,22 +315,35 @@ export default function Admin() {
               <button className="btn-dark !px-4 !py-2" onClick={() => navigator.clipboard.writeText(o.qr_code)}>Copiar QR</button>
               {o.status === 'pago' && !o.checked_at && <button className="btn-primary !px-4 !py-2" onClick={() => checkin(o.qr_code)}>Check-in</button>}
               {o.checked_at && <span className="rounded-full bg-emerald-100 px-4 py-2 text-sm font-bold text-emerald-800">Dentro ✓</span>}
+              {isAdmin && ((o as any).archived_at
+                ? <button className="btn-dark !px-4 !py-2" onClick={() => archiveOrder(o, false)}><ArchiveRestore size={15} /> Desarquivar</button>
+                : <button className="btn-dark !px-4 !py-2" onClick={() => archiveOrder(o, true)}><Archive size={15} /> Arquivar</button>)}
+              {isAdmin && <button className="btn-dark !bg-brand-red !px-4 !py-2" onClick={() => deleteOrder(o)}><Trash2 size={15} /> Apagar</button>}
             </div>
           </div>)}
-          {!filtered.length && <p className="py-6 text-slate-500">Nenhum cadastrado encontrado.</p>}
+          {!filtered.length && <p className="py-6 text-slate-500">{showArchived ? 'Nenhum arquivado.' : 'Nenhum cadastrado encontrado.'}</p>}
         </div>
       </div>
     </>}
 
     {tab === 'contacts' && <div className="mt-8 grid gap-4">
-      {contacts.length === 0 && <p className="card text-slate-600">Nenhuma mensagem de contato ainda.</p>}
-      {contacts.map((c) => <article key={c.id} className="card contato-card">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-slate-600">Notificações e mensagens de contato. Arquive ou apague livremente.</p>
+        <button className={showArchivedContacts ? 'btn-primary !px-3 !py-2' : 'btn-dark !px-3 !py-2'} onClick={() => setShowArchivedContacts(!showArchivedContacts)}>
+          <Archive size={14} /> {showArchivedContacts ? 'Voltar à lista' : `Arquivados (${contacts.filter((c) => c.status === 'archived').length})`}</button>
+      </div>
+      {contacts.filter((c) => showArchivedContacts ? c.status === 'archived' : c.status !== 'archived').length === 0 && <p className="card text-slate-600">{showArchivedContacts ? 'Nenhum arquivado.' : 'Nenhuma mensagem de contato ainda.'}</p>}
+      {contacts.filter((c) => showArchivedContacts ? c.status === 'archived' : c.status !== 'archived').map((c) => <article key={c.id} className="card contato-card">
         <div className="flex flex-wrap items-start justify-between gap-3 contato-head">
           <div className="contato-titulo"><h3 className="text-lg font-black text-navy-950">{c.name}</h3>
           <p className="text-sm text-slate-500">{c.subject} · {formatDateTime(c.created_at)}</p></div>
           <div className="flex gap-2 contato-acoes">
             {c.phone && <a className="btn-primary !bg-emerald-600 !px-4 !py-2" target="_blank" rel="noreferrer" href={`https://wa.me/${String(c.phone).replace(/\D/g,'').replace(/^(?!55)/,'55')}?text=${encodeURIComponent('Olá '+c.name+', aqui é a AIHB/SC. Recebemos sua mensagem: '+c.subject)}`}>WhatsApp</a>}
             <a className="btn-dark !px-4 !py-2" href={`mailto:${c.email}?subject=${encodeURIComponent('AIHB/SC — '+c.subject)}`}>E-mail</a>
+            {isAdmin && (c.status === 'archived'
+              ? <button className="btn-dark !px-4 !py-2" onClick={() => archiveContact(c, false)}><ArchiveRestore size={14} /> Desarquivar</button>
+              : <button className="btn-dark !px-4 !py-2" onClick={() => archiveContact(c, true)}><Archive size={14} /> Arquivar</button>)}
+            {isAdmin && <button className="btn-dark !bg-brand-red !px-4 !py-2" onClick={() => deleteContact(c)}><Trash2 size={14} /> Apagar</button>}
           </div>
         </div>
         <p className="mt-3 whitespace-pre-wrap leading-7 text-slate-700 contato-msg">{c.message}</p>
@@ -291,15 +351,23 @@ export default function Admin() {
       </article>)}
     </div>}
     {tab === 'users' && <div className="mt-8 grid gap-4">
-      <p className="text-slate-600">Todos os usuários do sistema. Promova quem deve ser <strong>administrador</strong> ou equipe de check-in.</p>
-      {users.map((u) => <article key={u.id} className="card flex flex-wrap items-center justify-between gap-4">
-        <div><h3 className="font-black text-navy-950">{u.full_name || u.name || 'Sem nome'}</h3>
-        <p className="text-sm text-slate-500">{u.email} · desde {u.created_at ? formatDateTime(u.created_at) : ''}</p></div>
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-slate-600">Todos os usuários do sistema. Promova quem deve ser <strong>administrador</strong> ou equipe de check-in. Arquive ou apague livremente.</p>
+        <button className={showArchivedUsers ? 'btn-primary !px-3 !py-2' : 'btn-dark !px-3 !py-2'} onClick={() => setShowArchivedUsers(!showArchivedUsers)}>
+          <Archive size={14} /> {showArchivedUsers ? 'Voltar à lista' : `Arquivados (${users.filter((u) => u.archived_at).length})`}</button>
+      </div>
+      {users.filter((u) => showArchivedUsers ? Boolean(u.archived_at) : !u.archived_at).map((u) => <article key={u.id} className="card flex flex-wrap items-center justify-between gap-4">
+        <div className="min-w-0"><h3 className="font-black text-navy-950">{u.full_name || u.name || 'Sem nome'}</h3>
+        <p className="break-all text-sm text-slate-500">{u.email} · desde {u.created_at ? formatDateTime(u.created_at) : ''}</p></div>
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold uppercase">{u.role}</span>
           {(['member','team','admin'] as const).map((r) => <button key={r} disabled={u.role === r} className={r === 'admin' ? 'btn-primary !px-3 !py-2 disabled:opacity-40' : 'btn-dark !px-3 !py-2 disabled:opacity-40'}
             onClick={async () => { if (!supabase) return; const { data, error } = await supabase.rpc('set_user_role', { p_user: u.id, p_role: r }); if (error) setResult(error.message); else if (!data?.ok) setResult('Sem permissão.'); else { setResult((u.email) + ' agora é ' + r); load() } }}>
             {r === 'admin' ? 'Tornar admin' : r === 'team' ? 'Equipe' : 'Membro'}</button>)}
+          {isAdmin && (u.archived_at
+            ? <button className="btn-dark !px-3 !py-2" onClick={() => archiveUser(u, false)}><ArchiveRestore size={14} /> Desarquivar</button>
+            : <button className="btn-dark !px-3 !py-2" onClick={() => archiveUser(u, true)}><Archive size={14} /> Arquivar</button>)}
+          {isAdmin && <button className="btn-dark !bg-brand-red !px-3 !py-2" onClick={() => deleteUser(u)}><Trash2 size={14} /> Apagar</button>}
         </div>
       </article>)}
     </div>}
