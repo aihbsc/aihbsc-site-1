@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { Archive, ArchiveRestore, Camera, CheckCircle2, Pencil, Plus, Save, Search, Trash2, Users, XCircle } from 'lucide-react'
+import { Archive, ArchiveRestore, Camera, CheckCircle2, Pencil, Plus, Save, Search, Settings, Trash2, Users, XCircle } from 'lucide-react'
 import jsQR from 'jsqr'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
@@ -17,7 +17,7 @@ const toLocalInput = (iso: string) => { const d = new Date(iso); return new Date
 export default function Admin() {
   const { user, profile, loading, profileLoading } = useAuth()
   const isAdmin = profile?.role === 'admin'
-  const [tab, setTab] = useState<'guests' | 'events' | 'contacts' | 'users'>('guests')
+  const [tab, setTab] = useState<'guests' | 'events' | 'contacts' | 'users' | 'settings'>('guests')
   const [events, setEvents] = useState<EventWithTickets[]>([])
   const [orders, setOrders] = useState<EventOrder[]>([])
   const [contacts, setContacts] = useState<any[]>([])
@@ -43,6 +43,56 @@ export default function Admin() {
     { name: 'VIP', description: 'Experiência VIP', perks: 'Entrada no evento\nComidas exclusivas\nBebidas exclusivas\nQR Code da compra', price: '129.90', capacity: '30', admits: '1', active: true },
   ])
   const [saving, setSaving] = useState(false)
+  // Configurações de pagamento (restaurado em src 19/12/2026, ordem CEO Dandara):
+  // toggle Asaas/Pix manual via Edge Function admin-settings. Trocar de modo
+  // NÃO apaga os dados do outro modo; segredo nunca é exibido inteiro (só dica).
+  const [settings, setSettings] = useState<any>(null)
+  const [settingsForm, setSettingsForm] = useState<Record<string, string>>({ asaas_api_key: '', asaas_webhook_token: '', pix_key: '', pix_key_type: 'aleatoria', pix_receiver_name: '', whatsapp_number: '' })
+  const [settingsBusy, setSettingsBusy] = useState(false)
+
+  async function loadSettings() {
+    if (!supabase) return
+    const { data, error } = await supabase.functions.invoke('admin-settings', { method: 'GET' })
+    if (error) { setResult(`Configurações indisponíveis: ${error.message}`); return }
+    setSettings(data)
+    setSettingsForm((f) => ({ ...f, pix_key_type: data?.pix_key_type ?? 'aleatoria', pix_receiver_name: data?.pix_receiver_name?.value ?? '', whatsapp_number: data?.whatsapp_number?.value ?? '' }))
+  }
+  async function saveSetting(field: string, value?: string) {
+    if (!supabase) return
+    const v = value ?? settingsForm[field] ?? ''
+    if (!confirm(v ? `Salvar ${field}? O valor antigo deixa de valer.` : `Limpar ${field}?`)) return
+    setSettingsBusy(true)
+    const body: Record<string, string> = { [field]: v }
+    if (field === 'pix_key') body.pix_key_type = settingsForm.pix_key_type
+    const { data, error } = await supabase.functions.invoke('admin-settings', { method: 'POST', body })
+    setSettingsBusy(false)
+    if (error) { setResult(`Erro ao salvar: ${error.message}`); return }
+    setResult(`✅ Salvo.${data?.asaas_test ? ` Teste Asaas: ${data.asaas_test}.` : ''}`)
+    setSettingsForm((f) => ({ ...f, [field]: field === 'pix_receiver_name' || field === 'whatsapp_number' ? f[field] : '' }))
+    loadSettings()
+  }
+  async function setPaymentMode(mode: 'asaas' | 'pix_manual') {
+    if (!supabase || !settings || settings.payment_mode === mode) return
+    // Nunca ativar modo sem configuração completa (checkout ficaria sem receber).
+    if (mode === 'asaas' && !settings.asaas_api_key?.configured) { setResult('⚠️ Cadastre a chave API do Asaas antes de ativar o modo Asaas. Nada foi trocado.'); return }
+    if (mode === 'pix_manual' && !settings.pix_key?.configured) { setResult('⚠️ Cadastre a chave Pix antes de ativar o Pix manual. Nada foi trocado.'); return }
+    if (!confirm(mode === 'asaas'
+      ? 'Ativar Asaas (automático)? O checkout passa a gerar Pix pelo Asaas e confirmar sozinho. Os dados do Pix manual ficam guardados.'
+      : 'Ativar Pix manual? O checkout mostra a chave Pix da associação e o comprador envia o comprovante no WhatsApp; a confirmação é manual aqui no admin. Os dados do Asaas ficam guardados.')) return
+    setSettingsBusy(true)
+    const { error } = await supabase.functions.invoke('admin-settings', { method: 'POST', body: { payment_mode: mode } })
+    setSettingsBusy(false)
+    if (error) { setResult(`Erro ao trocar modo: ${error.message}`); return }
+    setResult(mode === 'asaas' ? '✅ Modo ativo: Asaas (automático).' : '✅ Modo ativo: Pix manual + WhatsApp.')
+    loadSettings()
+  }
+  async function confirmPayment(o: EventOrder) {
+    if (!supabase || !confirm(`Confirmar pagamento de ${o.name} (${o.amount != null ? formatBRL(o.amount) : ''})? Só confirme depois de ver o comprovante Pix.`)) return
+    const { data, error } = await supabase.rpc('confirm_event_order_payment', { p_order: o.id })
+    if (error) setResult(`Erro: ${error.message}`)
+    else if (!data?.ok) setResult('Sem permissão (só admin).')
+    else { setResult(`✅ Pagamento de ${o.name} confirmado.`); load() }
+  }
 
   async function load() {
     if (!supabase) return
@@ -247,6 +297,7 @@ export default function Admin() {
         <button className={tab === 'events' ? 'btn-primary' : 'btn-dark'} onClick={() => setTab('events')}><Plus size={16} /> Eventos</button>
         <button className={tab === 'contacts' ? 'btn-primary' : 'btn-dark'} onClick={() => setTab('contacts')}>Contatos ({contacts.length})</button>
         <button className={tab === 'users' ? 'btn-primary' : 'btn-dark'} onClick={() => setTab('users')}>Usuários ({users.length})</button>
+        {isAdmin && <button className={tab === 'settings' ? 'btn-primary' : 'btn-dark'} onClick={() => { setTab('settings'); loadSettings() }}><Settings size={16} /> Configurações</button>}
       </div>
     </div>
     {result && <p className="mt-6 rounded-3xl bg-white p-4 font-semibold text-navy-950 shadow-sm">{result}</p>}
@@ -313,6 +364,7 @@ export default function Admin() {
               {o.phone && <a className="btn-dark !px-4 !py-2" target="_blank" rel="noreferrer" href={`https://wa.me/${o.phone.replace(/\D/g,'')}`}>WhatsApp</a>}
               <a className="btn-dark !px-4 !py-2" href={`mailto:${o.email}`}>E-mail</a>
               <button className="btn-dark !px-4 !py-2" onClick={() => navigator.clipboard.writeText(o.qr_code)}>Copiar QR</button>
+              {isAdmin && o.status !== 'pago' && !o.checked_at && <button className="btn-primary !bg-emerald-600 !px-4 !py-2" onClick={() => confirmPayment(o)}>Confirmar pagamento</button>}
               {o.status === 'pago' && !o.checked_at && <button className="btn-primary !px-4 !py-2" onClick={() => checkin(o.qr_code)}>Check-in</button>}
               {o.checked_at && <span className="rounded-full bg-emerald-100 px-4 py-2 text-sm font-bold text-emerald-800">Dentro ✓</span>}
               {isAdmin && ((o as any).archived_at
@@ -370,6 +422,62 @@ export default function Admin() {
           {isAdmin && <button className="btn-dark !bg-brand-red !px-3 !py-2" onClick={() => deleteUser(u)}><Trash2 size={14} /> Apagar</button>}
         </div>
       </article>)}
+    </div>}
+    {tab === 'settings' && isAdmin && <div className="mt-8 grid gap-6">
+      {!settings ? <p className="card text-slate-600">Carregando configurações de pagamento…</p> : <>
+      <div className="card">
+        <h2 className="text-2xl font-black text-navy-950">Modo de pagamento ativo</h2>
+        <p className="mt-2 text-sm leading-6 text-slate-600">Troque à vontade: os dados do modo inativo ficam guardados, nada é apagado. Modo sem configuração completa não ativa, para o checkout nunca ficar sem receber.</p>
+        <div className="mt-5 grid gap-3 sm:grid-cols-2">
+          <button disabled={settingsBusy} onClick={() => setPaymentMode('asaas')}
+            className={`rounded-3xl border-2 p-5 text-left transition disabled:opacity-60 ${settings.payment_mode === 'asaas' ? 'border-emerald-500 bg-emerald-50' : 'border-slate-200 bg-white hover:border-slate-300'}`}>
+            <strong className="text-lg font-black text-navy-950">Asaas (automático){settings.payment_mode === 'asaas' ? ' · ATIVO ✓' : ''}</strong>
+            <span className="mt-1 block text-sm text-slate-600">Checkout gera QR Pix pelo Asaas e confirma sozinho pelo webhook.</span>
+            <span className="mt-2 block text-xs font-bold">{settings.asaas_api_key?.configured ? `Chave API configurada (${settings.asaas_api_key.hint})` : 'Chave API NÃO configurada'} · {settings.asaas_webhook_token?.configured ? `Webhook configurado (${settings.asaas_webhook_token.hint})` : 'Webhook NÃO configurado'}</span>
+          </button>
+          <button disabled={settingsBusy} onClick={() => setPaymentMode('pix_manual')}
+            className={`rounded-3xl border-2 p-5 text-left transition disabled:opacity-60 ${settings.payment_mode === 'pix_manual' ? 'border-emerald-500 bg-emerald-50' : 'border-slate-200 bg-white hover:border-slate-300'}`}>
+            <strong className="text-lg font-black text-navy-950">Pix manual + WhatsApp{settings.payment_mode === 'pix_manual' ? ' · ATIVO ✓' : ''}</strong>
+            <span className="mt-1 block text-sm text-slate-600">Checkout mostra a chave Pix da associação; comprador envia comprovante no WhatsApp e o admin confirma em Cadastrados.</span>
+            <span className="mt-2 block text-xs font-bold">{settings.pix_key?.configured ? `Chave Pix configurada (${settings.pix_key.hint})` : 'Chave Pix NÃO configurada'}{settings.pix_receiver_name?.value ? ` · Recebedor: ${settings.pix_receiver_name.value}` : ''}</span>
+          </button>
+        </div>
+      </div>
+      <div className="card">
+        <h3 className="text-lg font-black text-navy-950">Asaas</h3>
+        <p className="mt-1 text-sm text-slate-600">Segredos nunca aparecem inteiros aqui, só a dica dos últimos dígitos.</p>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <label className="block text-sm font-bold">Chave API Asaas {settings.asaas_api_key?.configured ? `(configurada ${settings.asaas_api_key.hint})` : '(não configurada)'}
+            <input type="password" autoComplete="off" className="input mt-2 font-normal" placeholder="Cole a chave nova para substituir" value={settingsForm.asaas_api_key} onChange={(e) => setSettingsForm({ ...settingsForm, asaas_api_key: e.target.value })} /></label>
+          <label className="block text-sm font-bold">Token do webhook Pix {settings.asaas_webhook_token?.configured ? `(configurado ${settings.asaas_webhook_token.hint})` : '(não configurado)'}
+            <input type="password" autoComplete="off" className="input mt-2 font-normal" placeholder="Cole o token novo para substituir" value={settingsForm.asaas_webhook_token} onChange={(e) => setSettingsForm({ ...settingsForm, asaas_webhook_token: e.target.value })} /></label>
+        </div>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button disabled={settingsBusy || !settingsForm.asaas_api_key} className="btn-primary !px-4 !py-2 disabled:opacity-50" onClick={() => saveSetting('asaas_api_key')}>Salvar chave API</button>
+          <button disabled={settingsBusy || !settingsForm.asaas_webhook_token} className="btn-primary !px-4 !py-2 disabled:opacity-50" onClick={() => saveSetting('asaas_webhook_token')}>Salvar token webhook</button>
+        </div>
+      </div>
+      <div className="card">
+        <h3 className="text-lg font-black text-navy-950">Pix manual</h3>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <label className="block text-sm font-bold">Chave Pix {settings.pix_key?.configured ? `(configurada ${settings.pix_key.hint})` : '(não configurada)'}
+            <input autoComplete="off" className="input mt-2 font-normal" placeholder="Cole a chave nova para substituir" value={settingsForm.pix_key} onChange={(e) => setSettingsForm({ ...settingsForm, pix_key: e.target.value })} /></label>
+          <label className="block text-sm font-bold">Tipo da chave
+            <select className="input mt-2 font-normal" value={settingsForm.pix_key_type} onChange={(e) => setSettingsForm({ ...settingsForm, pix_key_type: e.target.value })}>
+              <option value="aleatoria">Aleatória</option><option value="cpf">CPF</option><option value="cnpj">CNPJ</option><option value="email">E-mail</option><option value="telefone">Telefone</option>
+            </select></label>
+          <label className="block text-sm font-bold">Nome do recebedor
+            <input className="input mt-2 font-normal" value={settingsForm.pix_receiver_name} onChange={(e) => setSettingsForm({ ...settingsForm, pix_receiver_name: e.target.value })} /></label>
+          <label className="block text-sm font-bold">WhatsApp dos comprovantes (DDI+DDD+número)
+            <input className="input mt-2 font-normal" value={settingsForm.whatsapp_number} onChange={(e) => setSettingsForm({ ...settingsForm, whatsapp_number: e.target.value })} /></label>
+        </div>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button disabled={settingsBusy || !settingsForm.pix_key} className="btn-primary !px-4 !py-2 disabled:opacity-50" onClick={() => saveSetting('pix_key')}>Salvar chave Pix</button>
+          <button disabled={settingsBusy} className="btn-dark !px-4 !py-2 disabled:opacity-50" onClick={() => saveSetting('pix_receiver_name')}>Salvar recebedor</button>
+          <button disabled={settingsBusy} className="btn-dark !px-4 !py-2 disabled:opacity-50" onClick={() => saveSetting('whatsapp_number')}>Salvar WhatsApp</button>
+        </div>
+      </div>
+      </>}
     </div>}
     {tab === 'events' && <>
       {!isAdmin && <p className="mt-8 rounded-3xl bg-amber-50 p-5 font-semibold text-amber-900">Você é da equipe (check-in). Criar/editar eventos é só para administradores.</p>}

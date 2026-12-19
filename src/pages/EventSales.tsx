@@ -32,7 +32,7 @@ export default function EventSales() {
   }, [user, profile])
 
   useEffect(() => {
-    if (state !== 'done' || result?.mode !== 'asaas' || !result.orderId || paidQr) return
+    if (state !== 'done' || (result?.mode !== 'asaas' && result?.mode !== 'pix_manual') || !result.orderId || paidQr) return
     let alive = true
     const tick = async () => {
       const st = await fetchOrderStatus(result.orderId!)
@@ -171,6 +171,34 @@ export default function EventSales() {
                 <div className="mx-auto mt-4 h-2 w-56 overflow-hidden rounded-full bg-slate-200">
                   <div className="h-full w-1/2 animate-pulse rounded-full bg-emerald-500" />
                 </div>
+              </>)}
+            </div>
+          ) : state === 'done' && result?.mode === 'pix_manual' ? (
+            <div className="py-4 text-center">
+              {paidQr ? (<>
+                <BadgeCheck className="mx-auto text-emerald-600" size={56} />
+                <h2 className="mt-4 text-3xl font-black text-navy-950">Pagamento confirmado!</h2>
+                <p className="mt-2 text-slate-600">Este é seu QR de entrada. Apresente na porta do evento.</p>
+                <div className="mx-auto mt-7 w-fit rounded-[2rem] border-2 border-emerald-200 bg-white p-6 shadow-xl">
+                  <QRCodeSVG value={paidQr} size={208} />
+                  <p className="mt-3 break-all font-mono text-xs font-bold text-navy-950">{paidQr}</p>
+                </div>
+                <Link className="btn-primary mt-7" to={user ? '/minha-conta' : '/entrar'}>Ver minhas compras</Link>
+              </>) : (<>
+                <div className="relative mx-auto w-fit">
+                  <span className="relative flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500 text-white"><QrCode size={30} /></span>
+                </div>
+                <h2 className="mt-5 text-3xl font-black text-navy-950">Pague com Pix</h2>
+                <p className="mt-2 text-slate-600">{tier?.name} · {tier ? formatBRL(tier.price) : ''} · {event.title}</p>
+                {result.pixReceiver && <p className="mt-2 text-sm font-semibold text-slate-500">Recebedor: {result.pixReceiver}</p>}
+                <p className="mx-auto mt-5 max-w-md break-all rounded-2xl bg-slate-100 px-4 py-3 font-mono text-[11px] text-slate-600">{result.pixKey}</p>
+                <button type="button" className="btn-primary btn-buy mx-auto mt-4" onClick={async () => { await navigator.clipboard.writeText(result.pixKey); setCopied(true) }}>
+                  <Copy size={17} /> {copied ? 'Copiado!' : 'Copiar chave Pix'}
+                </button>
+                {result.whatsappUrl && <a href={result.whatsappUrl} target="_blank" rel="noreferrer" className="btn-primary mx-auto mt-4 flex w-fit !bg-emerald-600">Enviar comprovante no WhatsApp</a>}
+                <p className="mt-7 flex items-center justify-center gap-2 font-bold text-emerald-700">
+                  <Loader2 size={19} className="animate-spin" /> Pague o Pix, envie o comprovante no WhatsApp e aguarde a confirmação da associação
+                </p>
               </>)}
             </div>
           ) : state === 'done' && result?.mode === 'registered' ? (
