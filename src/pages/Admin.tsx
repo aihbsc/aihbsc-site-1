@@ -51,9 +51,11 @@ export default function Admin() {
     const ct = await supabase.from('contact_messages').select('*').order('created_at', { ascending: false })
     setContacts(ct.data ?? [])
     const us = await supabase.from('profiles').select('*').order('created_at', { ascending: false })
-    setUsers(us.data ?? [])
+    // P0 18/12: apagar usuário é soft-delete (deleted_at); sem este filtro
+    // o usuário apagado reaparece na lista (causa investigada e provada).
+    setUsers((us.data ?? []).filter((u: any) => !u.deleted_at))
     if (ord.error) setResult(ord.error.message)
-    setOrders(((ord.data ?? []) as EventOrder[]).map((o) => ({ ...o, amount: o.amount == null ? null : Number(o.amount) })))
+    setOrders(((ord.data ?? []) as EventOrder[]).filter((o: any) => !o.deleted_at).map((o) => ({ ...o, amount: o.amount == null ? null : Number(o.amount) })))
   }
   useEffect(() => { if (profile && profile.role !== 'member') load() }, [profile])
   useEffect(() => () => streamRef.current?.getTracks().forEach((t) => t.stop()), [])
